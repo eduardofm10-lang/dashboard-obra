@@ -1,0 +1,15 @@
+DASHBOARD DE PRODUÇÃO DAS OBRAS — Vercel + Neon
+
+Pastas:
+  public/index.html   -> o site (painel, metas e atualização pela pasta do OneDrive)
+  api/                -> funções que conversam com o banco Neon
+  package.json        -> dependência do Neon (a Vercel instala sozinha)
+
+Banco e senha JÁ CONFIGURADOS em api/_lib/config.js:
+  banco Neon producao-obras (São Paulo)
+  senha para atualizar dados e metas: Ceneged@Obras2026
+Não é preciso criar variáveis na Vercel. Se quiser trocar, crie na Vercel
+(Settings > Environment Variables) DATABASE_URL e/ou ADMIN_SENHA: elas têm prioridade.
+IMPORTANTE: deixe o repositório do GitHub como PRIVADO.
+
+As tabelas são criadas sozinhas no primeiro acesso.
