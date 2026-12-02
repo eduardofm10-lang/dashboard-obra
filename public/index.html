@@ -68,6 +68,7 @@ main{padding:10px 16px 24px}
 .leg{margin-left:auto;display:flex;gap:12px;font-size:11px;color:var(--tinta2);align-items:center;flex-wrap:wrap}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--azul)}
 .leg i.ok{background:var(--verde)}.leg i.cz{background:var(--cinza)}
+.leg i.tr{width:16px;height:0;border-top:2px dashed var(--tinta2);background:none!important;border-radius:0;vertical-align:3px}
 .leg i.ln{width:16px;height:0;border-top:2.5px solid var(--vermelho);border-radius:0;vertical-align:3px;background:none}
 svg{display:block;width:100%;height:auto}
 #gDia,#gEquipes{overflow-x:auto}
@@ -195,8 +196,8 @@ body.escuro .leg i{background:#1F6FD1}body.escuro .leg i.ok{background:var(--ver
       <div class="p"><div class="h"><span class="t">Produzido do dia por equipe × meta</span><span class="s" id="subDia"></span>
         <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu a meta</span><span><i class="cz"></i>Sem meta</span><span><i class="ln"></i>Meta do dia</span></span></div>
         <div id="gDia"></div></div>
-      <div class="p"><div class="h"><span class="t">Produzido por mês e unidade × meta</span>
-        <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu</span><span><i class="ln"></i>Meta da unidade</span></span></div>
+      <div class="p"><div class="h"><span class="t">Produzido por mês × meta</span><span class="s" id="subMensal"></span>
+        <span class="leg" id="legMensal"></span></div>
         <div id="gMensal"></div></div>
     </div>
     <div class="grade"><div class="p"><div class="h"><span class="t" id="tituloMesEq">Produção do mês por equipe × meta</span><span class="s" id="subMesEq"></span>
@@ -511,6 +512,51 @@ function grafEquipes(itens, opt) {
   return s + '</svg>';
 }
 
+const CORES_UN = ['#1F6FD1', '#E8890C', '#8E44AD', '#16A085'];
+// linhas por unidade: produzido (cheia, com pontos) e meta (tracejada), mês a mês
+function grafLinhas(meses, series, opt = {}) {
+  const tudo = series.flatMap(s => s.valores.concat(s.metas)).filter(v => v != null);
+  if (!meses.length || !tudo.some(v => v > 0)) return '<div class="vazio">Sem produção ou meta no ano escolhido.</div>';
+  const W = opt.w || 460, H = opt.h || 300, esq = 86, dir = 14, cima = 22, baixo = 26, pw = W - esq - dir, ph = H - cima - baixo;
+  const ymax = eixoMax(Math.max(...tudo) * 1.12), y = v => cima + ph - v / ymax * ph;
+  const passo = pw / meses.length, x = i => esq + passo * (i + 0.5);
+  const mostraValor = passo >= 74;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Produzido por mês e unidade" font-family="Segoe UI, Open Sans, Arial">`;
+  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${W - dir}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/><text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
+  const variosAnos = new Set(meses.map(m => m.slice(0, 4))).size > 1;
+  meses.forEach((m, i) => s += `<text x="${x(i)}" y="${y(0) + 15}" font-size="${passo < 40 ? 9.5 : 11}" fill="#5A6577" text-anchor="middle">${variosAnos ? rotMes(m) : MESES[Number(m.slice(5, 7)) - 1]}</text>`);
+  s += `<line x1="${esq}" x2="${W - dir}" y1="${y(0)}" y2="${y(0)}" stroke="#9AA6B8"/>`;
+  const caminho = vals => { let d = '', ab = false; vals.forEach((v, i) => { if (v == null) { ab = false; return; } d += (ab ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); ab = true; }); return d; };
+  // meta: linha tracejada ligando os meses + um traço em cada mês (aparece mesmo com um mês só)
+  const meia = Math.min(passo * 0.28, 34);
+  series.forEach(sr => {
+    const d = caminho(sr.metas); if (d) s += `<path d="${d}" fill="none" stroke="${sr.cor}" stroke-width="1.6" stroke-dasharray="5 5" opacity=".6"/>`;
+    sr.metas.forEach((m, i) => { if (m != null) s += `<line x1="${x(i) - meia}" x2="${x(i) + meia}" y1="${y(m)}" y2="${y(m)}" stroke="${sr.cor}" stroke-width="2.6" stroke-dasharray="6 4"><title>Meta ${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: ${rs(m, 2)}</title></line>`; });
+  });
+  const rotulos = [];
+  series.forEach((sr, si) => {
+    const d = caminho(sr.valores); if (d) s += `<path d="${d}" fill="none" stroke="${sr.cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
+    sr.valores.forEach((v, i) => {
+      if (v == null) return;
+      const m = sr.metas[i], pct = m > 0 ? v / m : null, ok = pct != null && pct >= 1;
+      s += `<circle cx="${x(i)}" cy="${y(v)}" r="${v > 0 ? 5 : 3}" fill="${ok ? '#1E9E4A' : sr.cor}" stroke="#fff" stroke-width="1.5"><title>${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: produzido ${rs(v, 2)}${m > 0 ? ' · meta ' + rs(m, 2) + ' · ' + nf(pct * 100, 1) + '%' : ' · sem meta'}</title></circle>`;
+      if (v > 0) rotulos.push({ x: x(i), y: y(v), ym: m > 0 ? y(m) : null, si, val: rsBarra(v), pct: pct != null ? nf(pct * 100, 1) + '%' : '', cor: ok ? '#1E7F4C' : sr.cor });
+    });
+  });
+  // rótulo: valor em R$ e % da meta; acima do ponto, ou abaixo se outro rótulo do mesmo mês estiver perto
+  const fsV = Math.max(9.5, Math.min(11.5, passo / 5));
+  rotulos.forEach(r => {
+    const outro = rotulos.find(o => o !== r && Math.abs(o.x - r.x) < 1 && Math.abs(o.y - r.y) < 20);
+    const metaPerto = r.ym != null && r.ym > r.y - 26 && r.ym < r.y + 4;
+    const baixoP = (outro && (r.y > outro.y || (r.y === outro.y && r.si > outro.si))) || (metaPerto && !outro);
+    const st = `text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="3.5" stroke-linejoin="round" font-weight="700"`;
+    const linhas = r.pct ? [r.pct] : [];
+    const y0 = baixoP ? r.y + 18 : r.y - 9 - (linhas.length - 1) * (fsV + 2);
+    linhas.forEach((t, k) => s += `<text x="${r.x}" y="${y0 + k * (fsV + 2)}" font-size="${k ? fsV + 0.5 : fsV}" fill="${r.cor}" ${st}>${t}</text>`);
+  });
+  return s + '</svg>';
+}
+
 // por mês, uma barra por unidade, com a meta da unidade e o % avançado
 function grafMensal(grupos, opt = {}) {
   const barras = grupos.flatMap(g => g.barras);
@@ -622,18 +668,23 @@ function desenharProducao() {
     .filter(i => i.valor > 0 || (i.meta || 0) > 0);
   $('gDia').innerHTML = dia ? grafEquipes(ordenarEquipes(itensDia), { ...tam('gDia', 1000, 300), titulo: 'Produzido do dia por equipe' }) : '<div class="vazio">Sem serviços no período escolhido.</div>';
 
-  // por mês: os meses do período; se for um mês só, os 12 meses até ele
+  // por mês (linhas por unidade): só o filtro Ano vale aqui; mostra os 12 meses de cada ano escolhido
   const disp = mesesDisponiveis();
-  let mesesM = ms;
-  if (ms.length <= 1) { const fimM = ms[0] || disp[disp.length - 1]; mesesM = disp.filter(m => m <= fimM).slice(-12); }
-  else if (ms.length > 12) mesesM = ms.slice(-12);
-  const mensal = d.mensal.filter(passaFiltro);
-  const tm = tam('gMensal', 460, 300);
-  const unsM = [...new Set(eqs.map(unidadeDaEquipe).concat(mensal.map(x => x.unidade)).filter(Boolean))].filter(u => !E.unidade || u === E.unidade).sort();
-  $('gMensal').innerHTML = grafMensal(mesesM.map(m => ({ mes: m, barras: unsM.map(u => {
-      const eqU = eqs.filter(e => unidadeDaEquipe(e) === u), metas = eqU.map(e => metaMes(e, m)).filter(v => v != null);
-      return { unidade: u, valor: soma(mensal.filter(x => x.mes === m && (x.unidade === u || (!x.unidade && unidadeDaEquipe(x.equipe) === u))), x => x.valor), meta: metas.length ? soma(metas) : null };
-    }).filter(b => b.valor > 0 || b.meta > 0) })).filter(g => g.barras.length), tm);
+  const anosL = (E.anos.size ? [...E.anos] : [...new Set(disp.map(m => m.slice(0, 4)))]).sort();
+  // só os meses que já estão na base (vão aparecendo conforme novos meses forem lidos)
+  const mesesL = [...new Set(d.mensal.map(x => x.mes))].filter(m => anosL.includes(m.slice(0, 4))).sort();
+  const ultimoComDado = [...new Set(d.mensal.map(x => x.mes))].sort().pop() || '';
+  const limite = ultimoComDado, primeiroComDado = [...new Set(d.mensal.map(x => x.mes))].sort()[0] || '';
+  const todasEq = equipesTodas();
+  const unsL = [...new Set(todasEq.map(unidadeDaEquipe).concat(d.mensal.map(x => x.unidade)).filter(Boolean))].sort();
+  const series = unsL.map((u, i) => ({
+    nome: u, cor: CORES_UN[i % CORES_UN.length],
+    valores: mesesL.map(m => (m > limite || m < primeiroComDado) ? null : soma(d.mensal.filter(x => x.mes === m && (x.unidade === u || (!x.unidade && unidadeDaEquipe(x.equipe) === u))), x => x.valor)),
+    metas: mesesL.map(m => { const v = todasEq.filter(e => unidadeDaEquipe(e) === u).map(e => metaMes(e, m)).filter(x => x != null); return v.length ? soma(v) : null; })
+  }));
+  $('subMensal').textContent = 'R$ · ' + (anosL.length === 1 ? anosL[0] : anosL[0] + ' a ' + anosL[anosL.length - 1]) + ' · só o filtro Ano';
+  $('legMensal').innerHTML = series.map(sr => `<span><i style="background:${sr.cor}"></i>${esc(sr.nome)}</span>`).join('') + '<span><i class="tr"></i>Meta</span><span><i class="ok"></i>Bateu</span>';
+  $('gMensal').innerHTML = grafLinhas(mesesL, series, tam('gMensal', 460, 300));
 
   // por equipe: com data escolhida, o mês inteiro da data; sem data, o período dos filtros
   let servEq = serv, metaEqP = e => metaEq.get(e);
@@ -795,8 +846,11 @@ $('btnSalvarMetas').onclick = async () => {
 };
 
 // ------------------------------------------------------------------ senha
+let semSenha = false;
 async function garantirSenha() {
-  if (senha()) return true;
+  if (senha() || semSenha) return true;
+  // o site só pede senha se ADMIN_SENHA estiver configurada na Vercel
+  try { await api('entrar', { method: 'POST' }); semSenha = true; $('btnSair').classList.add('oculto'); return true; } catch (e) { if (e.status !== 401) { aviso(e.message, true); return false; } }
   const s = prompt('Senha de administrador para atualizar os dados e as metas:');
   if (!s) return false;
   sessionStorage.setItem('senhaObras', s);
