@@ -21,7 +21,7 @@ export default function handler(req, res) {
 
     const [servicos, mensal, placas, metas, feriados, cfg] = await Promise.all([
       sql.query(`select cod_serv, to_char(data_servico, 'YYYY-MM-DD') as data, unidade, equipe, responsavel, placa, nota,
-          nome_obra, tipo_servico, retorno_campo,
+          nome_obra, pep, tipo_servico, retorno_campo,
           to_char(data_inicio, 'YYYY-MM-DD"T"HH24:MI') as inicio, to_char(data_fim, 'YYYY-MM-DD"T"HH24:MI') as fim,
           valor::float8 as valor, atividades, itens
         from servicos where data_servico >= $1 and data_servico < $2
@@ -30,7 +30,7 @@ export default function handler(req, res) {
           sum(valor)::float8 as valor, count(*)::int as servicos
         from servicos group by 1, 2, 3, 4`),
       sql.query(`with ult as (
-          select distinct on (placa) placa, data_servico, data_fim, equipe, responsavel, unidade, cod_serv, nome_obra
+          select distinct on (placa) placa, data_servico, data_fim, equipe, responsavel, unidade, cod_serv, nome_obra, pep
           from servicos where placa is not null and placa <> ''
           order by placa, data_servico desc, data_fim desc nulls last),
         atual as (
@@ -42,7 +42,7 @@ export default function handler(req, res) {
           where placa is not null and placa <> '' group by placa)
         select u.placa, to_char(u.data_servico, 'YYYY-MM-DD') as ultimo_uso,
           to_char(u.data_fim, 'YYYY-MM-DD"T"HH24:MI') as fim_ultimo, u.equipe, u.responsavel, u.unidade,
-          u.cod_serv, u.nome_obra, a.placa as placa_atual, d.dias
+          u.cod_serv, u.nome_obra, u.pep, a.placa as placa_atual, d.dias
         from ult u left join atual a on a.equipe = u.equipe left join dias d on d.placa = u.placa
         order by u.unidade, u.equipe, u.placa`),
       sql.query(`select equipe, unidade, to_char(vigencia, 'YYYY-MM-DD') as vigencia, meta_diaria::float8 as meta_diaria,

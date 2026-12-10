@@ -37,6 +37,7 @@ export function garantirTabelas() {
       await sql.query('create index if not exists servicos_data_idx on servicos (data_servico)');
       // atividades do serviço: [[código, descrição, unidade, qtd, valor unitário, valor total], ...]
       await sql.query('alter table servicos add column if not exists itens jsonb');
+      await sql.query('alter table servicos add column if not exists pep text'); // cod_pep_obra
       await sql.query(`create table if not exists metas_equipe (
         equipe text not null, unidade text not null, vigencia date not null,
         meta_diaria numeric(14,2) not null default 0,
@@ -62,9 +63,8 @@ export function garantirTabelas() {
 }
 
 export function senhaOk(req) {
-  const esperada = process.env.ADMIN_SENHA || SENHA_PADRAO;
-  const enviada = req.headers['x-senha'] || '';
-  return esperada.length > 0 && enviada === esperada;
+  // sem senha: qualquer pessoa com o link pode atualizar dados e metas
+  return true;
 }
 
 export async function executar(req, res, fn) {

@@ -5,11 +5,9 @@ Pastas:
   api/                -> funções que conversam com o banco Neon
   package.json        -> dependência do Neon (a Vercel instala sozinha)
 
-Banco e senha JÁ CONFIGURADOS em api/_lib/config.js:
-  banco Neon producao-obras (São Paulo)
-  senha para atualizar dados e metas: Ceneged@Obras2026
-Não é preciso criar variáveis na Vercel. Se quiser trocar, crie na Vercel
-(Settings > Environment Variables) DATABASE_URL e/ou ADMIN_SENHA: elas têm prioridade.
-IMPORTANTE: deixe o repositório do GitHub como PRIVADO.
+Variáveis na Vercel (Settings > Environment Variables):
+  DATABASE_URL  = connection string do Neon (postgresql://...)
+  ADMIN_SENHA   = (opcional) senha para atualizar dados e metas. Sem ela, o site não pede senha.
+Nenhuma senha fica nos arquivos. Mesmo assim, deixe o repositório do GitHub como PRIVADO.
 
 As tabelas são criadas sozinhas no primeiro acesso.

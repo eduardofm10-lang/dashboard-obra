@@ -248,7 +248,7 @@ body.escuro .leg i{background:#1F6FD1}body.escuro .leg i.ok{background:var(--ver
         <button class="btn sec oculto" id="btnReler">Ler a mesma pasta de novo</button>
         <label class="btn sec" style="display:inline-block">Escolher arquivos soltos<input type="file" id="inpArquivos" multiple accept=".csv,.zip" class="oculto"></label>
         <input type="file" id="inpPasta" webkitdirectory class="oculto">
-        <button class="btn vm" id="btnSair">Sair</button>
+        <button class="btn vm oculto" id="btnSair">Sair</button>
       </div>
       <div class="obs" id="infoAtualizacao"></div>
       <div class="log oculto" id="logDados"></div>
@@ -295,6 +295,7 @@ async function carregar(mes) {
     const fx = inicial ? '' : faixaPeriodo();
     E.dados = await api('painel' + (fx ? '?' + fx : ''));
     E.faixa = fx || `ini=${E.dados.ini}&fim=${E.dados.fim}`;
+    E.dados.servicos.forEach(x => { x.obra = x.pep || x.nome_obra || ''; });
     if (inicial) { E.anos = new Set([E.dados.mes.slice(0, 4)]); E.mesesSel = new Set([E.dados.mes.slice(5, 7)]); }
     if (!E.mes || mes) E.mes = mes || E.dados.mes;
     montarFiltros(); desenhar();
@@ -474,6 +475,7 @@ function grafEquipes(itens, opt) {
   const pw = W - esq - dir, ph = H - cima - baixo;
   const ymax = eixoMax(Math.max(...itens.map(i => Math.max(i.valor, i.meta || 0))) * 1.12);
   const y = v => cima + ph - v / ymax * ph, slot = pw / itens.length, twMax = Math.max(...itens.map(i => rsBarra(i.valor).length)) * 11.5 * 0.6, bw = Math.min(slot * 0.86, Math.max(Math.min(slot * 0.56, 70), twMax + 10));
+  let rotV = ''; // valores das barras: desenhados por último, por cima da linha da meta
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.titulo)}" font-family="Segoe UI, Open Sans, Arial">`;
   for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${esq + pw}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/><text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
   const temMeta = itens.some(i => i.meta != null && i.meta > 0);
@@ -487,12 +489,9 @@ function grafEquipes(itens, opt) {
     const cor = (m == null || m <= 0) ? '#AEB8C8' : (it.valor >= m ? '#1E9E4A' : '#034EA1');
     const titulo = `${it.rotulo}: ${rs(it.valor, 2)}` + (m > 0 ? ` · meta ${rs(m, 2)} · ${nf(it.valor / m * 100, 0)}%` : ' · sem meta');
     if (it.valor > 0) s += `<rect x="${cx - bw / 2}" y="${top}" width="${bw}" height="${y(0) - top}" rx="3" fill="${cor}"><title>${esc(titulo)}</title></rect>`;
-    const perto = m > 0 && y(m) - top >= 0 && y(m) - top < 22;
-    let ly = top - 5, fill = '#132958';
-    const fsV = fonteQueCabe(rsBarra(it.valor), slot * 0.96, 11.5), cabe = rsBarra(it.valor).length * fsV * 0.6 <= bw - 2;
-    if (y(0) - top >= 17 && !perto && cabe) { ly = top + 14; fill = '#fff'; }
-    else if (m > 0 && Math.abs(ly - 4 - y(m)) < 10) ly = y(m) - 6;
-    if (it.valor > 0) { const tx = rsBarra(it.valor); s += `<text x="${cx}" y="${ly}" font-size="${fsV.toFixed(1)}" font-weight="700" fill="${fill}" text-anchor="middle">${tx}</text>`; }
+    // valor sempre acima da barra (padrão único), com contorno da cor do fundo para ler mesmo sobre a linha da meta
+    const fsV = fonteQueCabe(rsBarra(it.valor), slot * 0.96, 11.5);
+    if (it.valor > 0) rotV += `<text x="${cx}" y="${top - 6}" font-size="${fsV.toFixed(1)}" font-weight="700" fill="#132958" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round">${rsBarra(it.valor)}</text>`;
     s += `<text x="${cx}" y="${cima + ph + 16}" font-size="11.5" font-weight="700" fill="#1B2333" text-anchor="middle">${esc(it.rotulo)}</text>`;
     if (m > 0) s += `<text x="${cx}" y="${cima + ph + 30}" font-size="11" font-weight="700" fill="${it.valor >= m ? '#1E7F4C' : '#5A6577'}" text-anchor="middle">${nf(it.valor / m * 100, 0)}%${opt.pctLongo ? ' da meta' : ''}</text>`;
   });
@@ -509,7 +508,7 @@ function grafEquipes(itens, opt) {
     const xa = esq + slot * idx[0] + 6, xb = esq + slot * (idx[idx.length - 1] + 1) - 6, yb = cima + ph + 40;
     s += `<path d="M${xa} ${yb - 4}V${yb}H${xb}V${yb - 4}" fill="none" stroke="#9AA6B8"/><text x="${(xa + xb) / 2}" y="${yb + 14}" font-size="11" font-weight="600" fill="#5A6577" text-anchor="middle">${esc(u)}</text>`;
   });
-  return s + '</svg>';
+  return s + rotV + '</svg>';
 }
 
 const CORES_UN = ['#1F6FD1', '#E8890C', '#8E44AD', '#16A085'];
@@ -705,7 +704,7 @@ function desenharProducao() {
 function ordenarEquipes(itens) { return itens.sort((a, b) => (a.unidade || '').localeCompare(b.unidade || '') || a.rotulo.localeCompare(b.rotulo)); }
 
 const COLS_SERV = [['data', 'Data'], ['equipe', 'Equipe'], ['responsavel', 'Responsável'], ['placa', 'Placa'], ['cod_serv', 'Serviço'], ['nota', 'Nota'],
-  ['nome_obra', 'Obra'], ['tipo_servico', 'Tipo de serviço'], ['retorno_campo', 'Retorno de campo'], ['inicio', 'Início'], ['fim', 'Fim'], ['valor', 'Produzido (R$)']];
+  ['obra', 'Obra'], ['tipo_servico', 'Tipo de serviço'], ['retorno_campo', 'Retorno de campo'], ['inicio', 'Início'], ['fim', 'Fim'], ['valor', 'Produzido (R$)']];
 function linhasServ() {
   const o = E.ordemServ;
   return servicosFiltrados().slice().sort((a, b) => {
@@ -730,7 +729,7 @@ function desenharServicos() {
   const fmt = (c, s) => c === 'data' ? dataBR(s.data) : c === 'valor' ? nf(s.valor, 2) : (c === 'inicio' || c === 'fim') ? (s[c] ? (s[c].slice(0, 10) === s.data ? s[c].slice(11, 16) : dataHoraBR(s[c]).slice(0, 5) + ' ' + s[c].slice(11, 16)) : '') : esc(s[c]);
   $('tabServ').innerHTML = ls.length ? `<table class="tserv"><tr><th class="ab" title="Atividades">Ativ.</th>${COLS_SERV.map(([c, t]) => `<th data-c="${c}"${c === 'valor' ? ' class="n"' : ''}>${t}${E.ordemServ.c === c ? (E.ordemServ.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>` +
     ls.map(s => { const ab = E.abertos.has(s.cod_serv), n = s.itens ? s.itens.length : s.atividades;
-      return `<tr class="ls${ab ? ' aberta' : ''}" data-cod="${esc(s.cod_serv)}"><td class="ab"><button type="button" class="btab" aria-expanded="${ab}" title="${ab ? 'Esconder' : 'Ver'} as atividades">${ab ? '▾' : '▸'} ${nf(n)}</button></td>${COLS_SERV.map(([c]) => `<td${c === 'valor' ? ' class="n"' : ''} title="${esc(s[c])}">${c === 'equipe' ? '<b>' + fmt(c, s) + '</b>' : fmt(c, s)}</td>`).join('')}</tr>` +
+      return `<tr class="ls${ab ? ' aberta' : ''}" data-cod="${esc(s.cod_serv)}"><td class="ab"><button type="button" class="btab" aria-expanded="${ab}" title="${ab ? 'Esconder' : 'Ver'} as atividades">${ab ? '▾' : '▸'} ${nf(n)}</button></td>${COLS_SERV.map(([c]) => `<td${c === 'valor' ? ' class="n"' : ''} title="${esc(c === 'obra' ? (s.nome_obra || s.obra) : s[c])}">${c === 'equipe' ? '<b>' + fmt(c, s) + '</b>' : fmt(c, s)}</td>`).join('')}</tr>` +
         (ab ? `<tr class="sub"><td></td><td colspan="${COLS_SERV.length}">${tabelaAtividades(s)}</td></tr>` : ''); }).join('') +
     `<tr class="tot"><td></td><td>Total</td><td colspan="10">${nf(ls.length)} serviços · ${nf(soma(ls, s => s.itens ? s.itens.length : s.atividades))} atividades</td><td class="n">${nf(soma(ls, s => s.valor), 2)}</td></tr></table>`
     : '<div class="vazio">Nenhum serviço para os filtros escolhidos.</div>';
@@ -761,7 +760,7 @@ function desenharVeiculos() {
   $('tabVeic').innerHTML = ps.length ? `<table><tr><th>Placa</th><th>Último uso</th><th>Fim do último serviço</th><th>Equipe</th><th>Responsável</th><th>Unidade</th><th>Situação</th><th class="n">Dias com uso</th><th>Serviço</th><th>Obra</th></tr>` +
     ps.map(p => `<tr><td><b>${esc(p.placa)}</b></td><td>${dataBR(p.ultimo_uso)}</td><td>${dataHoraBR(p.fim_ultimo)}</td><td><b>${esc(p.equipe)}</b></td><td>${esc(p.responsavel)}</td><td>${esc(p.unidade)}</td>
       <td>${!p.placa_atual || p.placa_atual === p.placa ? '<span class="bd ok">Atual da equipe</span>' : `<span class="bd tr">Substituído por ${esc(p.placa_atual)}</span>`}</td>
-      <td class="n">${nf(p.dias)}</td><td>${esc(p.cod_serv)}</td><td title="${esc(p.nome_obra)}">${esc(p.nome_obra)}</td></tr>`).join('') + '</table>'
+      <td class="n">${nf(p.dias)}</td><td>${esc(p.cod_serv)}</td><td title="${esc(p.nome_obra)}">${esc(p.pep || p.nome_obra)}</td></tr>`).join('') + '</table>'
     : '<div class="vazio">Nenhuma placa para os filtros escolhidos.</div>';
 }
 
@@ -847,16 +846,7 @@ $('btnSalvarMetas').onclick = async () => {
 
 // ------------------------------------------------------------------ senha
 let semSenha = false;
-async function garantirSenha() {
-  if (senha() || semSenha) return true;
-  // o site só pede senha se ADMIN_SENHA estiver configurada na Vercel
-  try { await api('entrar', { method: 'POST' }); semSenha = true; $('btnSair').classList.add('oculto'); return true; } catch (e) { if (e.status !== 401) { aviso(e.message, true); return false; } }
-  const s = prompt('Senha de administrador para atualizar os dados e as metas:');
-  if (!s) return false;
-  sessionStorage.setItem('senhaObras', s);
-  try { await api('entrar', { method: 'POST' }); return true; }
-  catch (e) { sessionStorage.removeItem('senhaObras'); aviso(e.message, true); return false; }
-}
+async function garantirSenha() { return true; } // sem senha para atualizar dados e metas
 $('btnSair').onclick = () => { sessionStorage.removeItem('senhaObras'); aviso('Saiu do modo administrador.'); };
 
 // ------------------------------------------------------------------ leitura da pasta (csv / zip)
@@ -928,7 +918,7 @@ async function processarArquivos(arquivos) {
         if (!atual || atual.versao < versao) {
           porServ.set(cod, { cod_serv: cod, data, unidade: unidadeDe(r.Departamento), equipe: (r.des_equipe || '').trim().toUpperCase(),
             responsavel: r.responsavel || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
-            nome_obra: r.nome_obra || null, tipo_servico: r.tipo_servico || null, retorno_campo: r.retorno_campo || null,
+            nome_obra: r.nome_obra || null, pep: r.cod_pep_obra || null, tipo_servico: r.tipo_servico || null, retorno_campo: r.retorno_campo || null,
             inicio: dataHoraISO(r.data_inicio), fim: dataHoraISO(r.data_fim), valor: 0, atividades: 0, itens: [], arquivo: a.caminho || a.name, versao });
         }
         const s = porServ.get(cod); s.valor += numBR(r.valor_total); s.atividades++;
