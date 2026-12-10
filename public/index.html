@@ -703,7 +703,7 @@ function desenharProducao() {
 }
 function ordenarEquipes(itens) { return itens.sort((a, b) => (a.unidade || '').localeCompare(b.unidade || '') || a.rotulo.localeCompare(b.rotulo)); }
 
-const COLS_SERV = [['data', 'Data'], ['equipe', 'Equipe'], ['responsavel', 'Responsável'], ['placa', 'Placa'], ['cod_serv', 'Serviço'], ['nota', 'Nota'],
+const COLS_SERV = [['data', 'Data'], ['equipe', 'Equipe'], ['responsavel', 'Responsável'], ['placa', 'Placa'], ['cod_serv', 'Serviço'],
   ['obra', 'Obra'], ['tipo_servico', 'Tipo de serviço'], ['retorno_campo', 'Retorno de campo'], ['inicio', 'Início'], ['fim', 'Fim'], ['valor', 'Produzido (R$)']];
 function linhasServ() {
   const o = E.ordemServ;
@@ -731,7 +731,7 @@ function desenharServicos() {
     ls.map(s => { const ab = E.abertos.has(s.cod_serv), n = s.itens ? s.itens.length : s.atividades;
       return `<tr class="ls${ab ? ' aberta' : ''}" data-cod="${esc(s.cod_serv)}"><td class="ab"><button type="button" class="btab" aria-expanded="${ab}" title="${ab ? 'Esconder' : 'Ver'} as atividades">${ab ? '▾' : '▸'} ${nf(n)}</button></td>${COLS_SERV.map(([c]) => `<td${c === 'valor' ? ' class="n"' : ''} title="${esc(c === 'obra' ? (s.nome_obra || s.obra) : s[c])}">${c === 'equipe' ? '<b>' + fmt(c, s) + '</b>' : fmt(c, s)}</td>`).join('')}</tr>` +
         (ab ? `<tr class="sub"><td></td><td colspan="${COLS_SERV.length}">${tabelaAtividades(s)}</td></tr>` : ''); }).join('') +
-    `<tr class="tot"><td></td><td>Total</td><td colspan="10">${nf(ls.length)} serviços · ${nf(soma(ls, s => s.itens ? s.itens.length : s.atividades))} atividades</td><td class="n">${nf(soma(ls, s => s.valor), 2)}</td></tr></table>`
+    `<tr class="tot"><td></td><td>Total</td><td colspan="${COLS_SERV.length - 2}">${nf(ls.length)} serviços · ${nf(soma(ls, s => s.itens ? s.itens.length : s.atividades))} atividades</td><td class="n">${nf(soma(ls, s => s.valor), 2)}</td></tr></table>`
     : '<div class="vazio">Nenhum serviço para os filtros escolhidos.</div>';
   $('tabServ').querySelectorAll('tr.ls').forEach(tr => tr.onclick = ev => {
     if (ev.target.closest('a')) return;
