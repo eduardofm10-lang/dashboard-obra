@@ -1102,6 +1102,7 @@ async function abrirProgramacao(forcar) {
   $('gValDia').innerHTML = $('gConcl').innerHTML = '<div class="vazio">Buscando as planilhas no Google…</div>';
   try {
     const r = await fetch('/api/planilhas' + (forcar ? '?t=' + Date.now() : ''));
+    if (r.status === 404) throw new Error('o arquivo api/planilhas.js não está publicado no site. Suba esse arquivo na pasta api do GitHub.');
     const j = await r.json();
     P.dados = {
       erros: j.erros || [], lidoEm: j.lidoEm,
