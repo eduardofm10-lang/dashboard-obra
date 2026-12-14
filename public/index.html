@@ -68,6 +68,11 @@ main{padding:10px 16px 24px}
 .leg{margin-left:auto;display:flex;gap:12px;font-size:11px;color:var(--tinta2);align-items:center;flex-wrap:wrap}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--azul)}
 .leg i.ok{background:var(--verde)}.leg i.cz{background:var(--cinza)}
+.seg{display:inline-flex;border:1.5px solid var(--linha);border-radius:18px;overflow:hidden;margin:0 6px 0 4px;vertical-align:middle}
+.seg button{border:0;background:transparent;color:var(--tinta2);font-size:12px;font-weight:700;padding:4px 12px;cursor:pointer;white-space:nowrap}
+.seg button+button{border-left:1.5px solid var(--linha)}
+.seg button.on{background:var(--azul);color:#fff}
+.seg button:not(.on):hover{color:var(--azul)}
 .leg i.tr{width:16px;height:0;border-top:2px dashed var(--tinta2);background:none!important;border-radius:0;vertical-align:3px}
 .leg i.ln{width:16px;height:0;border-top:2.5px solid var(--vermelho);border-radius:0;vertical-align:3px;background:none}
 svg{display:block;width:100%;height:auto}
@@ -193,14 +198,15 @@ body.escuro .leg i{background:#1F6FD1}body.escuro .leg i.ok{background:var(--ver
   <section id="pag-producao">
     <div class="cards" id="cardsProd"></div>
     <div class="grade g2">
-      <div class="p"><div class="h"><span class="t">Produzido do dia por equipe × meta</span><span class="s" id="subDia"></span>
-        <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu a meta</span><span><i class="cz"></i>Sem meta</span><span><i class="ln"></i>Meta do dia</span></span></div>
+      <div class="p"><div class="h"><span class="t" id="tituloDia">Produzido do dia por equipe × meta</span><span class="s" id="subDia"></span>
+        <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu a meta</span><span><i class="cz"></i>Sem meta</span><span><i class="ln"></i><span id="legMetaDia">Meta do dia</span></span></span></div>
         <div id="gDia"></div></div>
       <div class="p"><div class="h"><span class="t">Produzido por mês × meta</span><span class="s" id="subMensal"></span>
         <span class="leg" id="legMensal"></span></div>
         <div id="gMensal"></div></div>
     </div>
-    <div class="grade"><div class="p"><div class="h"><span class="t" id="tituloMesEq">Produção do mês por equipe × meta</span><span class="s" id="subMesEq"></span>
+    <div class="grade"><div class="p"><div class="h"><span class="t" id="tituloMesEq">Produção do mês por equipe × meta</span>
+      <span class="seg" role="group" aria-label="Tipo de meta"><button type="button" data-modo="mes" class="on">Produção mensal</button><button type="button" data-modo="ate">Produção até o momento</button></span><span class="s" id="subMesEq"></span>
       <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu a meta</span><span><i class="ln"></i>Meta da equipe no período</span></span></div>
       <div id="gEquipes"></div></div></div>
   </section>
@@ -277,7 +283,7 @@ const soma = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
 function aviso(msg, erro) { const a = $('aviso'); a.textContent = msg; a.className = 'aviso on' + (erro ? ' erro' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = 'aviso', 3500); }
 
 // ------------------------------------------------------------------ estado
-const E = { pag: 'producao', abertos: new Set(), dados: null, mes: '', anos: new Set(), mesesSel: new Set(), datas: new Set(), faixa: '', unidade: '', equipe: '', retorno: '', ordemServ: { c: 'data', d: -1 } };
+const E = { pag: 'producao', modoMes: 'mes', abertos: new Set(), dados: null, mes: '', anos: new Set(), mesesSel: new Set(), datas: new Set(), faixa: '', unidade: '', equipe: '', retorno: '', ordemServ: { c: 'data', d: -1 } };
 const senha = () => sessionStorage.getItem('senhaObras') || '';
 
 async function api(caminho, opcoes = {}) {
@@ -659,11 +665,17 @@ function desenharProducao() {
     card(`Falta para a meta ${umMes ? 'do mês' : 'dos meses'}`, metaM > 0 ? rs(Math.max(metaM - prodM, 0)) : '—', metaM > 0 ? (prodM >= metaM ? 'meta batida em ' + rotMeses : 'para fechar ' + rotMeses) : '', true);
 
   // do dia por equipe: a data escolhida (se for uma só) ou o último dia apontado do período
+  // várias datas marcadas: soma o produzido e a meta desses dias
   const diasServ = [...new Set(serv.map(s => s.data))].sort();
-  const dia = Ds().size === 1 ? [...Ds()][0] : diasServ[diasServ.length - 1];
-  $('subDia').textContent = dia ? `R$ · ${SEMANA[diaSemana(dia)]}, ${dataBR(dia)}` + (Ds().size === 1 ? '' : ' · último dia apontado') : '';
-  const servDia = serv.filter(s => s.data === dia);
-  const itensDia = eqs.map(e => ({ rotulo: e, unidade: unidadeDaEquipe(e), valor: soma(servDia.filter(s => s.equipe === e), s => s.valor), meta: dia ? metaDia(e, dia) : null }))
+  const diasG = Ds().size ? [...Ds()].sort() : (diasServ.length ? [diasServ[diasServ.length - 1]] : []);
+  const dia = diasG[diasG.length - 1], varios = diasG.length > 1;
+  $('tituloDia').textContent = varios ? `Produzido nas ${diasG.length} datas por equipe × meta` : 'Produzido do dia por equipe × meta';
+  $('legMetaDia').textContent = varios ? 'Meta das datas' : 'Meta do dia';
+  $('subDia').textContent = !dia ? '' : varios ? 'R$ · soma de ' + (diasG.length <= 4 ? diasG.map(x => dataBR(x).slice(0, 5)).join(', ') : dataBR(diasG[0]).slice(0, 5) + ' a ' + dataBR(dia).slice(0, 5) + ' (' + diasG.length + ' datas)')
+    : `R$ · ${SEMANA[diaSemana(dia)]}, ${dataBR(dia)}` + (Ds().size === 1 ? '' : ' · último dia apontado');
+  const setDias = new Set(diasG), servDia = serv.filter(s => setDias.has(s.data));
+  const itensDia = eqs.map(e => { const ms = diasG.map(x => metaDia(e, x)).filter(v => v != null);
+      return { rotulo: e, unidade: unidadeDaEquipe(e), valor: soma(servDia.filter(s => s.equipe === e), s => s.valor), meta: ms.length ? soma(ms) : null }; })
     .filter(i => i.valor > 0 || (i.meta || 0) > 0);
   $('gDia').innerHTML = dia ? grafEquipes(ordenarEquipes(itensDia), { ...tam('gDia', 1000, 300), titulo: 'Produzido do dia por equipe' }) : '<div class="vazio">Sem serviços no período escolhido.</div>';
 
@@ -686,17 +698,25 @@ function desenharProducao() {
   $('gMensal').innerHTML = grafLinhas(mesesL, series, tam('gMensal', 460, 300));
 
   // por equipe: com data escolhida, o mês inteiro da data; sem data, o período dos filtros
-  let servEq = serv, metaEqP = e => metaEq.get(e);
-  if (Ds().size) {
-    const msD = [...new Set([...Ds()].map(x => x.slice(0, 7)))].sort();
-    servEq = d.servicos.filter(s => passaFiltro(s) && msD.includes(s.data.slice(0, 7)));
-    metaEqP = e => { const v = msD.map(m => metaMes(e, m)).filter(x => x != null); return v.length ? soma(v) : null; };
-    $('subMesEq').textContent = 'R$ · acumulado de ' + msD.map(rotMes).join(', ') + ' (mês da data escolhida)';
-    $('tituloMesEq').textContent = 'Produção do mês por equipe × meta';
+  // meses do gráfico: os das datas marcadas ou os do filtro
+  const msEq = Ds().size ? [...new Set([...Ds()].map(x => x.slice(0, 7)))].sort() : ms;
+  const diasMes = msEq.flatMap(diasDoMes);
+  let servEq = d.servicos.filter(s => passaFiltro(s) && msEq.includes(s.data.slice(0, 7)) && (Ds().size || naPeriodo(s.data)));
+  let diasMeta = Ds().size ? diasMes : diasMes.filter(naPeriodo);
+  const rotMs = msEq.length ? (msEq.length === 1 ? rotMes(msEq[0]) : rotMes(msEq[0]) + ' a ' + rotMes(msEq[msEq.length - 1])) : rotPeriodo();
+  if (E.modoMes === 'ate') {
+    // até o momento: meta proporcional até o último dia com dados na base (ou a última data marcada)
+    const ultBase = d.servicos.filter(s => msEq.includes(s.data.slice(0, 7))).map(s => s.data).sort().pop();
+    const corte = Ds().size ? [...Ds()].sort().pop() : ultBase;
+    if (corte) { servEq = servEq.filter(s => s.data <= corte); diasMeta = diasMeta.filter(x => x <= corte); }
+    const duA = diasMeta.filter(x => fator(x, unidadeRef) > 0).length, duT = (Ds().size ? diasMes : diasMes.filter(naPeriodo)).filter(x => fator(x, unidadeRef) > 0).length;
+    $('tituloMesEq').textContent = 'Produção até o momento por equipe × meta';
+    $('subMesEq').textContent = corte ? `R$ · ${rotMs} até ${dataBR(corte)} · meta proporcional: ${duA} de ${duT} dias úteis` : 'R$ · ' + rotMs;
   } else {
-    $('subMesEq').textContent = 'R$ · ' + rotPeriodo();
-    $('tituloMesEq').textContent = `Produção ${doTipo} por equipe × meta`;
+    $('tituloMesEq').textContent = (msEq.length > 1 ? 'Produção dos meses' : 'Produção do mês') + ' por equipe × meta';
+    $('subMesEq').textContent = 'R$ · ' + rotMs + ' · meta do mês inteiro';
   }
+  const metaEqP = e => { const v = metaPeriodo(e, diasMeta); return v; };
   const itensMes = eqs.map(e => ({ rotulo: e, unidade: unidadeDaEquipe(e), valor: soma(servEq.filter(s => s.equipe === e), s => s.valor), meta: metaEqP(e) }))
     .filter(i => i.valor > 0 || (i.meta || 0) > 0);
   $('gEquipes').innerHTML = grafEquipes(ordenarEquipes(itensMes), { ...tam('gEquipes', 1400, 300), titulo: 'Produção por equipe', pctLongo: true });
@@ -1022,6 +1042,8 @@ $('fUnidade').onchange = e => { E.unidade = e.target.value; E.equipe = ''; monta
 $('fEquipe').onchange = e => { E.equipe = e.target.value; desenhar(); };
 $('fRetorno').onchange = e => { E.retorno = e.target.value; desenhar(); };
 $('btnCsv').onclick = baixarCsv;
+document.querySelectorAll('.seg [data-modo]').forEach(b => b.onclick = () => {
+  E.modoMes = b.dataset.modo; document.querySelectorAll('.seg [data-modo]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
 $('btnAtiv').onclick = () => { const ls = linhasServ(), todas = ls.every(x => E.abertos.has(x.cod_serv));
   if (todas) E.abertos.clear(); else ls.forEach(x => E.abertos.add(x.cod_serv)); desenharServicos(); };
 // modo claro / escuro: guarda a escolha neste navegador; sem escolha, segue o sistema
