@@ -185,6 +185,20 @@ body.escuro svg rect[fill="#AEB8C8"]{fill:#5E6C86}
 body.escuro .leg i{background:#1F6FD1}body.escuro .leg i.ok{background:var(--verde)}body.escuro .leg i.cz{background:#5E6C86}body.escuro .leg i.ln{background:none}
 .tema{position:relative;z-index:1;border:1.5px solid var(--linha);background:var(--card);color:var(--tinta2);border-radius:18px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px}
 .tema:hover{color:var(--azul)}
+/* aba Programação em tela cheia, no mesmo formato da Produção */
+@media (min-width:1001px) and (min-height:540px){
+body.tela #pag-programacao{flex:1;min-height:0;display:flex;flex-direction:column;margin-top:8px}
+body.tela #progValor,body.tela #progConcl{flex:1;min-height:0;display:flex;flex-direction:column;gap:10px}
+body.tela #pag-programacao .cards{margin-top:0}
+body.tela #pag-programacao .c{padding:6px 14px 6px 16px}body.tela #pag-programacao .c .v{font-size:21px}
+body.tela #pag-programacao .grade{flex:1;min-height:0;margin-top:0;grid-template-rows:minmax(0,1fr)}
+body.tela #pag-programacao .p{display:flex;flex-direction:column;min-height:0;padding:8px 14px 6px}
+body.tela #gValDia,body.tela #gConcl{flex:1.3 1 0;min-height:0;overflow:hidden}
+body.tela #gValDia svg,body.tela #gConcl svg{width:100%;height:100%}
+body.tela #tabValDia,body.tela #tabConcl{flex:1 1 0;min-height:90px;max-height:none!important}
+body.tela #obsProg{display:none}
+body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex:0 0 250px}
+}
 @media (max-width:1000px){.g2{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,1fr)}.abas{margin-right:0}.topo::after{display:none}.nota{margin-left:0;text-align:left}}
 @media (max-width:560px){.cards{grid-template-columns:1fr}.titulo .t{font-size:17px}}
 </style>
@@ -1207,7 +1221,7 @@ function ligarOrdem(id, ord) {
 // barras por obra: verde acima da meta, vermelho abaixo; valor escrito em pé acima da barra
 function grafValorDia(itens, meta) {
   if (!itens.length) return '<div class="vazio">Nenhuma obra com valor por dia-equipe nesta carteira.</div>';
-  const W = Math.max(900, $('gValDia').clientWidth || 1200), H = 380, esq = 78, dir = 92, cima = 64, baixo = 62, pw = W - esq - dir, ph = H - cima - baixo;
+  const { w: W, h: H } = tam('gValDia', Math.max(900, $('gValDia').clientWidth || 1200), 380), _v = 0, esq = 78, dir = 92, cima = 64, baixo = 62, pw = W - esq - dir, ph = H - cima - baixo;
   const ymax = eixoMax(Math.max(meta, ...itens.map(i => i.vdia)) * 1.05), y = v => cima + ph - Math.max(v, 0) / ymax * ph;
   const slot = pw / itens.length, bw = Math.min(slot * 0.72, 46);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor por dia-equipe por obra" font-family="Segoe UI, Open Sans, Arial">`;
@@ -1227,7 +1241,7 @@ function grafValorDia(itens, meta) {
 // linha por carteira (mês a mês): só o valor concluído
 function grafCarteiras(itens) {
   if (!itens.length) return '<div class="vazio">Nenhuma carteira na planilha CRONOGRAMA.</div>';
-  const W = Math.max(900, $('gConcl').clientWidth || 1200), H = 280, esq = 96, dir = 40, cima = 34, baixo = 46, pw = W - esq - dir, ph = H - cima - baixo;
+  const { w: W, h: H } = tam('gConcl', Math.max(900, $('gConcl').clientWidth || 1200), 280), _v = 0, esq = 96, dir = 40, cima = 34, baixo = 46, pw = W - esq - dir, ph = H - cima - baixo;
   const ymax = eixoMax(Math.max(...itens.map(i => i.feito), 1) * 1.15), y = v => cima + ph - v / ymax * ph;
   const passo = pw / itens.length, x = i => esq + passo * (i + 0.5);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor concluído por carteira" font-family="Segoe UI, Open Sans, Arial">`;
@@ -1249,7 +1263,7 @@ function grafPorDia(pontos, sel) {
   if (!pontos.length) return '<div class="vazio">Nenhuma obra concluída nesta carteira ainda.</div>';
   const dias = []; for (let t = Date.parse(pontos[0].d); t <= Date.parse(pontos[pontos.length - 1].d); t += 864e5) dias.push(new Date(t).toISOString().slice(0, 10));
   const por = new Map(pontos.map(p => [p.d, p]));
-  const W = Math.max(900, $('gConcl').clientWidth || 1200), H = 300, esq = 56, dir = 24, cima = 28, baixo = 40, pw = W - esq - dir, ph = H - cima - baixo;
+  const { w: W, h: H } = tam('gConcl', Math.max(900, $('gConcl').clientWidth || 1200), 300), _v = 0, esq = 56, dir = 24, cima = 28, baixo = 40, pw = W - esq - dir, ph = H - cima - baixo;
   const maxN = Math.max(...pontos.map(p => p.n)), passoY = Math.max(1, Math.ceil(maxN * 1.2 / 4)), ymax = passoY * 4, y = v => cima + ph - v / ymax * ph;
   const passo = pw / dias.length, x = i => esq + passo * (i + 0.5);
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Obras concluídas por dia" font-family="Segoe UI, Open Sans, Arial">`;
@@ -1275,7 +1289,7 @@ function grafPorDia(pontos, sel) {
 // linha do valor concluído acumulado (pela data fim); em cada ponto, quantas obras foram concluídas no dia
 function grafAcumulado(pontos, sel) {
   if (!pontos.length) return '<div class="vazio">Nenhuma obra concluída nesta carteira ainda.</div>';
-  const W = Math.max(900, $('gConcl').clientWidth || 1200), H = 300, esq = 96, dir = 120, cima = 30, baixo = 40, pw = W - esq - dir, ph = H - cima - baixo;
+  const { w: W, h: H } = tam('gConcl', Math.max(900, $('gConcl').clientWidth || 1200), 300), _v = 0, esq = 96, dir = 120, cima = 30, baixo = 40, pw = W - esq - dir, ph = H - cima - baixo;
   const ymax = eixoMax(pontos[pontos.length - 1].ac * 1.15), y = v => cima + ph - v / ymax * ph;
   const t0 = Date.parse(pontos[0].d), t1 = Date.parse(pontos[pontos.length - 1].d), span = Math.max(t1 - t0, 864e5);
   const x = d => esq + (pontos.length === 1 ? pw / 2 : (Date.parse(d) - t0) / span * pw);
@@ -1301,7 +1315,7 @@ function grafAcumulado(pontos, sel) {
 
 function irPara(p) {
   E.pag = p;
-  document.body.classList.toggle('tela', p === 'producao');
+  document.body.classList.toggle('tela', p === 'producao' || p === 'programacao');
   document.querySelectorAll('.aba').forEach(b => b.classList.toggle('on', b.dataset.pag === p));
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('oculto', s.id !== 'pag-' + p));
   $('tituloPag').innerHTML = TITULOS[p][0]; $('subPag').textContent = TITULOS[p][1];
