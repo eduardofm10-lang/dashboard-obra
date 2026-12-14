@@ -1154,7 +1154,7 @@ function desenharProgramacao() {
   const acima = A.filter(x => /ACIMA/i.test(x.resultado)).length, abaixo = A.filter(x => /ABAIXO/i.test(x.resultado)).length;
   $('cardsValDia').innerHTML =
     card('Obras analisadas', nf(A.length), P.status.size && P.status.size < sts.length ? 'status: ' + [...P.status].join(', ').toLowerCase() : 'todas as obras com cálculo') +
-    card('Média por dia-equipe', media == null ? '—' : rs(media, 2), media == null ? '' : (media >= metaRef ? 'acima' : 'abaixo') + ' da meta de ' + rs(metaRef, 2)) +
+    card('Média por obra', media == null ? '—' : rs(media, 2), media == null ? '' : (media >= metaRef ? 'acima' : 'abaixo') + ' da meta de ' + rs(metaRef, 2)) +
     card('Acima da meta', nf(acima), A.length ? nf(acima / A.length * 100, 0) + '% das obras' : '') +
     card('Abaixo da meta', nf(abaixo), A.length ? nf(abaixo / A.length * 100, 0) + '% das obras' : '', true);
   $('subValDia').textContent = A.length ? `${A.length} obras · R$ por dia-equipe · passe o mouse na barra para ver os detalhes` : '';
