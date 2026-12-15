@@ -71,6 +71,8 @@ main{padding:10px 16px 24px}
 
 .alerta{background:#FDECEC;border:1px solid #F3B4B6;color:#951A1D;border-radius:8px;padding:10px 14px;font-size:13.5px;font-weight:600;margin-top:10px}
 body.escuro .alerta{background:#3A1C22;border-color:#6B2A31;color:#FFB3B6}
+.gstatus{grid-template-columns:1fr 1.35fr}
+#gStatus rect[data-st]{cursor:pointer}
 .subabas{display:flex;gap:8px;align-self:center;margin-left:6px}
 .subabas button{border:1.5px solid var(--linha);background:var(--card);color:var(--tinta2);border-radius:22px;padding:10px 20px;font-size:14px;font-weight:700;cursor:pointer}
 .subabas button.on{background:var(--azul);border-color:var(--azul);color:#fff}
@@ -85,6 +87,8 @@ body.escuro h2.secao{color:#E9F0FB}body.escuro h2.secao span{color:#7FB2F5}
 #pag-programacao .cards{grid-template-columns:repeat(4,1fr)}
 td.ok{color:#1E7F4C;font-weight:700}td.ruim{color:#C4161C;font-weight:700}
 body.escuro td.ok{color:#5FD08E}body.escuro td.ruim{color:#FF7A7F}
+.segs{display:inline-flex;flex-direction:column;align-items:flex-start;gap:4px;vertical-align:middle;margin:0 4px}
+.segs .seg{margin:0}
 .seg{display:inline-flex;border:1.5px solid var(--linha);border-radius:18px;overflow:hidden;margin:0 6px 0 4px;vertical-align:middle}
 .seg button{border:0;background:transparent;color:var(--tinta2);font-size:12px;font-weight:700;padding:4px 12px;cursor:pointer;white-space:nowrap}
 .seg button+button{border-left:1.5px solid var(--linha)}
@@ -193,8 +197,9 @@ body.tela #pag-programacao .cards{margin-top:0}
 body.tela #pag-programacao .c{padding:6px 14px 6px 16px}body.tela #pag-programacao .c .v{font-size:21px}
 body.tela #pag-programacao .grade{flex:1;min-height:0;margin-top:0;grid-template-rows:minmax(0,1fr)}
 body.tela #pag-programacao .p{display:flex;flex-direction:column;min-height:0;padding:8px 14px 6px}
-body.tela #gValDia,body.tela #gConcl{flex:1.3 1 0;min-height:0;overflow:hidden}
-body.tela #gValDia svg,body.tela #gConcl svg{width:100%;height:100%}
+body.tela #gValDia,body.tela #gConcl,body.tela #gStatus{flex:1.3 1 0;min-height:0;overflow:hidden}
+body.tela #gValDia svg,body.tela #gConcl svg,body.tela #gStatus svg{width:100%;height:100%}
+body.tela #progConcl .grade.gstatus{flex:1.25}
 body.tela #tabValDia,body.tela #tabConcl{flex:1 1 0;min-height:90px;max-height:none!important}
 body.tela #obsProg{display:none}
 body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex:0 0 250px}
@@ -225,7 +230,7 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
     <div class="f ms" data-filtro="ano" data-ms="ano"><label>Ano</label><button type="button" class="msb"></button><div class="msp oculto"></div></div>
     <div class="f" data-filtro="carteira"><label for="fCarteira">Carteira</label><select id="fCarteira"></select></div>
     <div class="f ms" data-filtro="statusProg" data-ms="statusProg"><label>Status</label><button type="button" class="msb"></button><div class="msp oculto"></div></div>
-    <div class="subabas" data-filtro="subprog" role="tablist"><button type="button" data-sub="valor" class="on">Valor por obra</button><button type="button" data-sub="concl">Obras concluídas</button></div>
+    <div class="subabas" data-filtro="subprog" role="tablist"><button type="button" data-sub="valor" class="on">Valor por obra</button><button type="button" data-sub="concl">Obras por status</button></div>
     <div class="f" data-filtro="mesMeta"><label for="fMes">Mês da meta</label><select id="fMes"></select></div>
     <div class="f" data-filtro="unidade"><label for="fUnidade">Unidade</label><select id="fUnidade"></select></div>
     <div class="f" data-filtro="equipe"><label for="fEquipe">Equipe</label><select id="fEquipe"></select></div>
@@ -244,7 +249,8 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
         <div id="gMensal"></div></div>
     </div>
     <div class="grade"><div class="p"><div class="h"><span class="t" id="tituloMesEq">Produção do mês por equipe × meta</span>
-      <span class="seg" role="group" aria-label="Tipo de meta"><button type="button" data-modo="mes" class="on">Produção mensal</button><button type="button" data-modo="ate">Produção até o momento</button></span><span class="s" id="subMesEq"></span>
+      <span class="segs"><span class="seg" role="group" aria-label="Qual meta"><button type="button" data-tm="geral" class="on">Geral</button><button type="button" data-tm="f1">1ª faixa</button><button type="button" data-tm="f2">2ª faixa</button></span>
+      <span class="seg" role="group" aria-label="Período da meta"><button type="button" data-modo="mes" class="on">Produção mensal</button><button type="button" data-modo="ate">Produção até o momento</button></span></span><span class="s" id="subMesEq"></span>
       <span class="leg"><span><i></i>Produzido</span><span><i class="ok"></i>Bateu a meta</span><span><i class="ln"></i>Meta da equipe no período</span></span></div>
       <div id="gEquipes"></div></div></div>
   </section>
@@ -276,11 +282,14 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
     </div>
     <div id="progConcl" class="oculto">
     <div class="cards" id="cardsConcl"></div>
-    <div class="grade"><div class="p"><div class="h"><span class="t" id="tituloGConcl">Valor concluído por carteira</span>
+    <div class="grade gstatus"><div class="p"><div class="h"><span class="t" id="tituloStatus">Valor por status</span><span class="s" id="subStatus"></span></div>
+      <div id="gStatus"></div></div>
+    <div class="p"><div class="h"><span class="t" id="tituloGConcl">Valor concluído por carteira</span>
       <span class="seg" role="group" aria-label="Visão"><button type="button" data-vc="cart" class="on">Por carteira</button><button type="button" data-vc="dia">Por dia</button></span><span class="s" id="subConcl"></span>
       <span class="leg"><span><i style="background:#1E9E4A"></i><span id="legConcl">Valor concluído</span></span></span></div>
-      <div id="gConcl"></div>
-      <div class="h" style="margin-top:6px"><span class="t" style="font-size:14px">Obras concluídas</span><span class="s" id="subTabConcl">clique no cabeçalho para ordenar</span>
+      <div id="gConcl"></div></div></div>
+    <div class="grade"><div class="p">
+      <div class="h"><span class="t" style="font-size:14px" id="tituloTabConcl">Obras da carteira</span><span class="s" id="subTabConcl">clique no cabeçalho para ordenar</span>
         <span class="leg"><button class="btn sec" id="btnRecarregarProg" type="button">Buscar planilhas de novo</button></span></div>
       <div class="tab" id="tabConcl" style="max-height:420px"></div>
       <div class="obs" id="obsProg"></div></div></div>
@@ -299,6 +308,11 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
       <div class="h"><span class="t">Feriados e dias especiais</span><span class="s">fator 0 = sem meta · 0,5 = meio dia · 1 = dia cheio · sábado e domingo já são 0 (cadastre aqui se algum tiver meta)</span></div>
       <div class="acoes"><button class="btn sec" id="btnAddFeriado">+ Data</button></div>
       <div class="tab" style="max-height:300px"><table class="edit" id="tabFeriados"></table></div>
+    </div></div>
+    <div class="grade"><div class="p">
+      <div class="h"><span class="t">Faixas da campanha de bonificação</span><span class="s">meta mensal de cada equipe na 1ª e na 2ª faixa · a meta diária sai dos dias úteis do mês, igual à meta geral · equipes LM = linha morta, LV = linha viva</span></div>
+      <div class="acoes">Vale para a unidade: <select id="faixaUnidade" style="border:1px solid var(--linha);border-radius:8px;padding:6px 10px;background:var(--card);color:var(--tinta)"><option>Petrolina</option><option>Recife</option><option>Todas</option></select></div>
+      <div class="tab"><table class="edit" id="tabFaixas"></table></div>
     </div></div>
     <div class="acoes"><button class="btn" id="btnSalvarMetas">Salvar metas e feriados</button><span class="s" id="msgMetas"></span></div>
   </section>
@@ -348,7 +362,7 @@ const soma = (arr, f) => arr.reduce((s, x) => s + (f ? f(x) : x), 0);
 function aviso(msg, erro) { const a = $('aviso'); a.textContent = msg; a.className = 'aviso on' + (erro ? ' erro' : ''); clearTimeout(aviso.t); aviso.t = setTimeout(() => a.className = 'aviso', 3500); }
 
 // ------------------------------------------------------------------ estado
-const E = { pag: 'producao', modoMes: 'mes', abertos: new Set(), dados: null, mes: '', anos: new Set(), mesesSel: new Set(), datas: new Set(), faixa: '', unidade: '', equipe: '', retorno: '', ordemServ: { c: 'data', d: -1 } };
+const E = { pag: 'producao', modoMes: 'mes', tipoMeta: 'geral', abertos: new Set(), dados: null, mes: '', anos: new Set(), mesesSel: new Set(), datas: new Set(), faixa: '', unidade: '', equipe: '', retorno: '', ordemServ: { c: 'data', d: -1 } };
 const senha = () => sessionStorage.getItem('senhaObras') || '';
 
 async function api(caminho, opcoes = {}) {
@@ -387,7 +401,24 @@ function unidadeDaEquipe(eq) {
 }
 function linhaMeta(eq, data) { let v = null; for (const m of E.dados.metas || []) if (m.equipe === eq && m.vigencia <= data) v = m; return v; }
 function diasUteisFator(mes, unidade) { return soma(diasDoMes(mes), d => fator(d, unidade)); }
+// faixas da campanha: valor mensal por equipe de linha morta (LM) e linha viva (LV), só nas unidades escolhidas
+const FAIXAS_PADRAO = { unidades: ['Petrolina'], LM: { f1: 125000, f2: 150000 }, LV: { f1: 110000, f2: 140000 } };
+function faixasAtuais() {
+  try { const f = JSON.parse((E.dados && E.dados.info && E.dados.info.faixas) || 'null'); if (f && f.LM && f.LV) return f; } catch (_) { }
+  return FAIXAS_PADRAO;
+}
+const tipoLinha = eq => /LV\d/i.test(eq) ? 'LV' : /LM\d/i.test(eq) ? 'LM' : null;
+const NOME_META = { geral: 'Geral', f1: '1ª faixa', f2: '2ª faixa' };
+function metaFaixaMes(eq, faixa) {
+  const F = faixasAtuais(), un = unidadeDaEquipe(eq), tl = tipoLinha(eq);
+  if (!tl || !(F.unidades || []).some(u => u === 'Todas' || u === un)) return null;
+  const v = Number((F[tl] || {})[faixa]); return v > 0 ? v : null;
+}
 function metaDiaria(eq, data) {
+  if (E.tipoMeta === 'f1' || E.tipoMeta === 'f2') {
+    const v = metaFaixaMes(eq, E.tipoMeta); if (v == null) return null;
+    const du = diasUteisFator(data.slice(0, 7), unidadeDaEquipe(eq)); return du > 0 ? v / du : 0;
+  }
   const m = linhaMeta(eq, data); if (!m) return null;
   if (m.meta_mensal != null && m.meta_mensal !== '') { const du = diasUteisFator(data.slice(0, 7), m.unidade || unidadeDaEquipe(eq)); return du > 0 ? Number(m.meta_mensal) / du : 0; }
   return m.meta_diaria;
@@ -716,8 +747,10 @@ function tam(id, w, h) {
 }
 function desenharProducao() {
   const d = E.dados, tipo = tipoPeriodo(), dias = diasPeriodo(), ms = mesesPeriodo();
-  const serv = servicosFiltrados();
-  const eqs = equipesNoEscopo();
+  // com 1ª ou 2ª faixa, só entram as equipes da campanha (as que têm valor de faixa)
+  const naCampanha = e => E.tipoMeta === 'geral' || metaFaixaMes(e, E.tipoMeta) != null;
+  const serv = servicosFiltrados().filter(s => naCampanha(s.equipe));
+  const eqs = equipesNoEscopo().filter(naCampanha);
   const metaEq = new Map(eqs.map(e => [e, metaPeriodo(e, dias)]));
   const metaTotal = soma(eqs, e => metaEq.get(e) || 0);
   const prod = soma(serv, s => s.valor);
@@ -728,15 +761,45 @@ function desenharProducao() {
   // avanço e falta: sempre do mês inteiro (o da data escolhida ou os meses do filtro)
   const msA = Ds().size ? [...new Set([...Ds()].map(x => x.slice(0, 7)))].sort() : ms;
   const umMes = msA.length <= 1, rotMeses = msA.length ? (umMes ? rotMes(msA[0]) : rotMes(msA[0]) + ' a ' + rotMes(msA[msA.length - 1])) : '';
-  const prodM = soma(d.servicos.filter(s => passaFiltro(s) && msA.includes(s.data.slice(0, 7))), s => s.valor);
+  const prodM = soma(d.servicos.filter(s => passaFiltro(s) && naCampanha(s.equipe) && msA.includes(s.data.slice(0, 7))), s => s.valor);
   const metaM = soma(eqs, e => soma(msA, m => metaMes(e, m) || 0));
   const pctM = metaM > 0 ? prodM / metaM : null;
   const doTipo = tipo === 'dia' ? 'do dia' : tipo === 'mês' ? 'do mês' : 'do período', noTipo = tipo === 'dia' ? 'no dia' : tipo === 'mês' ? 'no mês' : 'no período';
+  // gráfico por equipe e "até o momento": meses das datas marcadas ou do filtro
+  const msEq = Ds().size ? [...new Set([...Ds()].map(x => x.slice(0, 7)))].sort() : ms;
+  const diasMes = msEq.flatMap(diasDoMes);
+  let servEq = d.servicos.filter(s => passaFiltro(s) && naCampanha(s.equipe) && msEq.includes(s.data.slice(0, 7)) && (Ds().size || naPeriodo(s.data)));
+  let diasMeta = Ds().size ? diasMes : diasMes.filter(naPeriodo);
+  const rotMs = msEq.length ? (msEq.length === 1 ? rotMes(msEq[0]) : rotMes(msEq[0]) + ' a ' + rotMes(msEq[msEq.length - 1])) : rotPeriodo();
+  // "até o momento" só existe para o último mês atualizado
+  const ultMes = (d.meses || []).map(m => m.mes).sort().pop();
+  const podeAte = msEq.length === 1 && msEq[0] === ultMes, ate = podeAte && E.modoMes === 'ate';
+  let corte = '', duA = 0, duT = 0;
+  if (ate) {
+    // meta proporcional até o último dia com dados na base (ou a última data marcada)
+    const ultBase = d.servicos.filter(s => msEq.includes(s.data.slice(0, 7))).map(s => s.data).sort().pop();
+    corte = Ds().size ? [...Ds()].sort().pop() : ultBase;
+    if (corte) { servEq = servEq.filter(s => s.data <= corte); diasMeta = diasMeta.filter(x => x <= corte); }
+    duA = diasMeta.filter(x => fator(x, unidadeRef) > 0).length; duT = (Ds().size ? diasMes : diasMes.filter(naPeriodo)).filter(x => fator(x, unidadeRef) > 0).length;
+  }
+  const metaEqP = e => metaPeriodo(e, diasMeta);
+  const nomeMeta = E.tipoMeta === 'geral' ? '' : ' · ' + NOME_META[E.tipoMeta];
+  if (ate) {
+    // cartões até o momento: meta proporcional, produzido e falta até a data de corte
+    const metaA = soma(eqs, e => metaEqP(e) || 0), prodA = soma(servEq, s => s.valor), pctA = metaA > 0 ? prodA / metaA : null;
+    const ateRot = corte ? 'até ' + dataBR(corte).slice(0, 5) : 'até o momento', comMeta = eqs.filter(e => metaEqP(e) != null).length;
+    $('cardsProd').innerHTML =
+      card('Meta ' + ateRot + nomeMeta, metaA > 0 ? rs(metaA) : '—', metaA > 0 ? `${rotMs} · ${duA} de ${duT} dias úteis · ${comMeta} equipes com meta` : 'sem meta para as equipes escolhidas', true) +
+      card('Produzido ' + ateRot, rs(prodA), `${nf(servEq.length)} serviços apontados`) +
+      card('% avançado ' + ateRot, pctA == null ? '—' : nf(pctA * 100, 1) + '%', metaA > 0 ? `${rs(prodA)} de ${rs(metaA)}` : '', false, `<div class="barra${pctA >= 1 ? ' ok' : ''}"><i style="width:${Math.min(pctA || 0, 1) * 100}%"></i></div>`) +
+      card('Falta para a meta ' + ateRot, metaA > 0 ? rs(Math.max(metaA - prodA, 0)) : '—', metaA > 0 ? (prodA >= metaA ? 'meta batida até ' + dataBR(corte) : 'para chegar na meta de ' + dataBR(corte)) : '', true);
+  } else {
   $('cardsProd').innerHTML =
-    card('Meta ' + doTipo, metaTotal > 0 ? rs(metaTotal) : '—', metaTotal > 0 ? `${rotPeriodo()} · ${du} ${du === 1 ? 'dia útil' : 'dias úteis'} · ${eqs.length - semMeta} equipes com meta` : (dias.length ? 'cadastre as metas na aba Metas' : 'nenhum dia no período escolhido'), true) +
+    card('Meta ' + doTipo + nomeMeta, metaTotal > 0 ? rs(metaTotal) : '—', metaTotal > 0 ? `${rotPeriodo()} · ${du} ${du === 1 ? 'dia útil' : 'dias úteis'} · ${eqs.length - semMeta} equipes com meta` : (dias.length ? 'cadastre as metas na aba Metas' : 'nenhum dia no período escolhido'), true) +
     card('Produzido ' + noTipo, rs(prod), `${nf(serv.length)} serviços apontados`) +
     card(`% avançado ${umMes ? 'do mês' : 'dos meses'}`, pctM == null ? '—' : nf(pctM * 100, 1) + '%', metaM > 0 ? `${rs(prodM)} de ${rs(metaM)} · ${rotMeses}` : '', false, `<div class="barra${pctM >= 1 ? ' ok' : ''}"><i style="width:${Math.min(pctM || 0, 1) * 100}%"></i></div>`) +
     card(`Falta para a meta ${umMes ? 'do mês' : 'dos meses'}`, metaM > 0 ? rs(Math.max(metaM - prodM, 0)) : '—', metaM > 0 ? (prodM >= metaM ? 'meta batida em ' + rotMeses : 'para fechar ' + rotMeses) : '', true);
+  }
 
   // do dia por equipe: a data escolhida (se for uma só) ou o último dia apontado do período
   // várias datas marcadas: soma o produzido e a meta desses dias
@@ -772,29 +835,14 @@ function desenharProducao() {
   $('gMensal').innerHTML = grafLinhas(mesesL, series, tam('gMensal', 460, 300));
 
   // por equipe: com data escolhida, o mês inteiro da data; sem data, o período dos filtros
-  // meses do gráfico: os das datas marcadas ou os do filtro
-  const msEq = Ds().size ? [...new Set([...Ds()].map(x => x.slice(0, 7)))].sort() : ms;
-  const diasMes = msEq.flatMap(diasDoMes);
-  let servEq = d.servicos.filter(s => passaFiltro(s) && msEq.includes(s.data.slice(0, 7)) && (Ds().size || naPeriodo(s.data)));
-  let diasMeta = Ds().size ? diasMes : diasMes.filter(naPeriodo);
-  const rotMs = msEq.length ? (msEq.length === 1 ? rotMes(msEq[0]) : rotMes(msEq[0]) + ' a ' + rotMes(msEq[msEq.length - 1])) : rotPeriodo();
-  // "até o momento" só existe para o último mês atualizado
-  const ultMes = (d.meses || []).map(m => m.mes).sort().pop();
-  const podeAte = msEq.length === 1 && msEq[0] === ultMes;
   document.querySelector('.seg [data-modo]').parentNode.classList.toggle('oculto', !podeAte);
-  if (podeAte && E.modoMes === 'ate') {
-    // até o momento: meta proporcional até o último dia com dados na base (ou a última data marcada)
-    const ultBase = d.servicos.filter(s => msEq.includes(s.data.slice(0, 7))).map(s => s.data).sort().pop();
-    const corte = Ds().size ? [...Ds()].sort().pop() : ultBase;
-    if (corte) { servEq = servEq.filter(s => s.data <= corte); diasMeta = diasMeta.filter(x => x <= corte); }
-    const duA = diasMeta.filter(x => fator(x, unidadeRef) > 0).length, duT = (Ds().size ? diasMes : diasMes.filter(naPeriodo)).filter(x => fator(x, unidadeRef) > 0).length;
+  if (ate) {
     $('tituloMesEq').textContent = 'Produção até o momento por equipe × meta';
-    $('subMesEq').textContent = corte ? `R$ · ${rotMs} até ${dataBR(corte)} · meta proporcional: ${duA} de ${duT} dias úteis` : 'R$ · ' + rotMs;
+    $('subMesEq').textContent = corte ? `R$ · ${rotMs} até ${dataBR(corte)} · meta ${NOME_META[E.tipoMeta].toLowerCase()} proporcional: ${duA} de ${duT} dias úteis` : 'R$ · ' + rotMs;
   } else {
     $('tituloMesEq').textContent = (msEq.length > 1 ? 'Produção dos meses' : 'Produção do mês') + ' por equipe × meta';
-    $('subMesEq').textContent = 'R$ · ' + rotMs + ' · meta do mês inteiro';
+    $('subMesEq').textContent = 'R$ · ' + rotMs + ' · meta ' + NOME_META[E.tipoMeta].toLowerCase() + ' do mês inteiro';
   }
-  const metaEqP = e => { const v = metaPeriodo(e, diasMeta); return v; };
   const itensMes = eqs.map(e => ({ rotulo: e, unidade: unidadeDaEquipe(e), valor: soma(servEq.filter(s => s.equipe === e), s => s.valor), meta: metaEqP(e) }))
     .filter(i => i.valor > 0 || (i.meta || 0) > 0);
   $('gEquipes').innerHTML = grafEquipes(ordenarEquipes(itensMes), { ...tam('gEquipes', 1400, 300), titulo: 'Produção por equipe', pctLongo: true });
@@ -864,7 +912,18 @@ function desenharVeiculos() {
 
 // ------------------------------------------------------------------ metas (edição)
 let rasMetas = [], rasFeriados = [];
+let rasFaixas = null;
+function desenharFaixas() {
+  const F = rasFaixas, campo = (t, f) => `<input type="number" min="0" step="1000" data-ft="${t}" data-ff="${f}" value="${F[t][f] ?? ''}" style="width:160px">`;
+  $('faixaUnidade').value = (F.unidades || ['Petrolina'])[0];
+  $('tabFaixas').innerHTML = `<tr><th>Tipo de equipe</th><th>1ª faixa (R$ por mês)</th><th>2ª faixa (R$ por mês)</th><th>Equipes</th></tr>` +
+    [['LM', 'Linha morta'], ['LV', 'Linha viva']].map(([t, n]) => `<tr><td><b>${n}</b> (${t})</td><td>${campo(t, 'f1')}</td><td>${campo(t, 'f2')}</td><td>${esc(equipesTodas().filter(e => tipoLinha(e) === t && (F.unidades.includes('Todas') || F.unidades.includes(unidadeDaEquipe(e)))).join(', ') || '—')}</td></tr>`).join('');
+  $('tabFaixas').querySelectorAll('input').forEach(i => i.oninput = () => { rasFaixas[i.dataset.ft][i.dataset.ff] = i.value === '' ? null : Number(i.value); });
+}
+$('faixaUnidade').onchange = e => { rasFaixas.unidades = [e.target.value]; desenharFaixas(); };
 function abrirMetas() {
+  rasFaixas = JSON.parse(JSON.stringify(faixasAtuais()));
+  desenharFaixas();
   rasMetas = (E.dados.metas || []).map(m => ({ ...m }));
   rasFeriados = (E.dados.feriados || []).map(f => ({ ...f }));
   desenharMetas();
@@ -936,7 +995,7 @@ $('btnSalvarMetas').onclick = async () => {
     .map(m => ({ ...m, meta_mensal: temMensal(m) ? Number(m.meta_mensal) : null, meta_diaria: temMensal(m) ? 0 : Number(m.meta_diaria) }));
   const vazias = rasMetas.length - metas.length;
   try {
-    const r = await api('metas', { method: 'POST', body: JSON.stringify({ metas, feriados: rasFeriados }) });
+    const r = await api('metas', { method: 'POST', body: JSON.stringify({ metas, feriados: rasFeriados, faixas: rasFaixas }) });
     aviso(`Salvo: ${r.metas} metas e ${r.feriados} datas.` + (vazias ? ` ${vazias} linhas sem meta ficaram de fora.` : ''));
     await carregar(); abrirMetas();
   } catch (e) { if (e.status === 401) sessionStorage.removeItem('senhaObras'); aviso(e.message, true); }
@@ -1105,7 +1164,7 @@ async function mostrarInfo() {
 const TITULOS = { programacao: ['Programação <b>das obras</b>', 'Carteira · planilhas VALOR DIA/OBRA e CRONOGRAMA'], producao: ['Produção <b>das obras</b>', 'Petrolina e Recife · GPM'], servicos: ['Serviços por <b>dia e equipe</b>', 'Uma linha por serviço · GPM'],
   veiculos: ['Rastreio de <b>veículos</b>', 'Último uso de cada placa · GPM'], metas: ['Metas <b>por equipe</b>', 'Meta do mês dividida pelos dias úteis'], dados: ['Atualizar <b>dados</b>', 'Pasta Obra detalhada do OneDrive'] };
 // ------------------------------------------------------------------ programação (planilhas do Google)
-const P = { dados: null, status: new Set(), visaoC: 'cart', sub: 'valor', diaSel: '', carteira: '', ordA: { c: 'sap', d: 1 }, ordB: { c: 'conclusao', d: -1 } };
+const P = { dados: null, status: new Set(), statusSel: '', visaoC: 'cart', sub: 'valor', diaSel: '', carteira: '', ordA: { c: 'sap', d: 1 }, ordB: { c: 'conclusao', d: -1 } };
 const valBR = v => { const t = String(v ?? '').replace(/[^\d,.\-]/g, ''); if (!t) return null; const n = Number(t.includes(',') ? t.replace(/\./g, '').replace(',', '.') : t); return isNaN(n) ? null : n; };
 const isoBR = v => { const m = String(v || '').match(/(\d{2})\/(\d{2})\/(\d{4})/); return m ? `${m[3]}-${m[2]}-${m[1]}` : ''; };
 const ordCart = c => { const m = String(c).match(/(\d{1,2})\/(\d{2,4})/); return m ? (m[2].length === 2 ? '20' + m[2] : m[2]) + '-' + m[1].padStart(2, '0') : c; };
@@ -1179,6 +1238,14 @@ function desenharProgramacao() {
     card('Valor a concluir', rs(Math.max(total - feito, 0)), `${nf(B.length - C.length)} obras ainda não concluídas`, true);
   const dataFim = x => x.fim || x.conclusao;
   if (P.diaSel && !C.some(x => dataFim(x) === P.diaSel)) P.diaSel = '';
+  // ranking: valor somado por status da carteira, do maior para o menor
+  const porSt = new Map(); B.forEach(x => { const st = (x.status || 'SEM STATUS').toUpperCase(); const o = porSt.get(st) || { st, v: 0, n: 0 }; o.v += x.valor; o.n++; porSt.set(st, o); });
+  const rank = [...porSt.values()].sort((a, b) => b.v - a.v);
+  if (P.statusSel && !porSt.has(P.statusSel)) P.statusSel = '';
+  $('tituloStatus').textContent = `Valor por status · carteira ${cart}`;
+  $('subStatus').textContent = rank.length ? `R$ · ${nf(B.length)} obras · clique na coluna para ver as obras` : '';
+  $('gStatus').innerHTML = grafStatus(rank, total, P.statusSel);
+  $('gStatus').querySelectorAll('[data-st]').forEach(r => r.onclick = () => { P.statusSel = P.statusSel === r.dataset.st ? '' : r.dataset.st; P.diaSel = ''; desenharProgramacao(); });
   if (P.visaoC === 'dia') {
     const porDia = new Map(); C.filter(dataFim).forEach(x => porDia.set(dataFim(x), (porDia.get(dataFim(x)) || []).concat([x])));
     let ac = 0; const pontos = [...porDia.keys()].sort().map(d => { const l = porDia.get(d), v = soma(l, x => x.valor); ac += v; return { d, v, ac, n: l.length }; });
@@ -1186,7 +1253,7 @@ function desenharProgramacao() {
     $('subConcl').textContent = pontos.length ? `pela data fim, de ${dataBR(pontos[0].d)} a ${dataBR(pontos[pontos.length - 1].d)} · ${C.length} obras · clique no ponto para ver as obras do dia` : '';
     $('gConcl').innerHTML = grafPorDia(pontos, P.diaSel);
     $('legConcl').textContent = 'Obras concluídas no dia';
-    $('gConcl').querySelectorAll('[data-d]').forEach(c => c.onclick = () => { P.diaSel = P.diaSel === c.dataset.d ? '' : c.dataset.d; desenharProgramacao(); });
+    $('gConcl').querySelectorAll('[data-d]').forEach(c => c.onclick = () => { P.diaSel = P.diaSel === c.dataset.d ? '' : c.dataset.d; P.statusSel = ''; desenharProgramacao(); });
   } else {
     // uma posição por carteira (mês a mês): não depende do filtro Carteira
     const porCart = carts.map(c => { const cc = D.cronograma.filter(x => x.carteira === c && /CONCLU/i.test(x.status)); return { c, feito: soma(cc, x => x.valor), nc: cc.length }; });
@@ -1195,13 +1262,18 @@ function desenharProgramacao() {
     $('gConcl').innerHTML = grafCarteiras(porCart);
     $('legConcl').textContent = 'Valor concluído';
   }
-  const colsB = [['sap', 'SAP'], ['nota', 'Nota'], ['municipio', 'Município'], ['criticidade', 'Criticidade'], ['valor', 'Valor (R$)'], ['inicio', 'Início'], ['fim', 'Fim'], ['conclusao', 'Conclusão'], ['obs', 'Obs.']];
+  const colsB = [['sap', 'SAP'], ['nota', 'Nota'], ['municipio', 'Município'], ['status', 'Status'], ['valor', 'Valor (R$)'], ['inicio', 'Início'], ['fim', 'Fim'], ['conclusao', 'Conclusão'], ['obs', 'Obs.']];
   const fmtB = (c, x) => ['inicio', 'fim', 'conclusao'].includes(c) ? dataBR(x[c]) : c === 'valor' ? nf(x[c], 2) : esc(x[c] || '');
-  const CT = P.diaSel && P.visaoC === 'dia' ? C.filter(x => dataFim(x) === P.diaSel) : C;
-  $('subTabConcl').innerHTML = CT !== C ? `<span class="chipf">Obras com data fim em ${dataBR(P.diaSel)}<button type="button" id="btnLimparDia">mostrar todas</button></span>` : 'clique no cabeçalho para ordenar' + (P.visaoC === 'dia' ? ' · clique num ponto do gráfico para filtrar por data' : '');
-  if ($('btnLimparDia')) $('btnLimparDia').onclick = () => { P.diaSel = ''; desenharProgramacao(); };
-  $('tabConcl').innerHTML = tabelaOrdenavel(CT, colsB, fmtB, P.ordB, ['valor'], null, [],
-    `<td colspan="4"><b>Total · ${nf(CT.length)} obras concluídas</b></td><td class="n">${nf(soma(CT, x => x.valor), 2)}</td><td colspan="4"></td>`);
+  // tabela: todas as obras da carteira; clique numa coluna (status) ou num ponto (dia) filtra
+  const porDiaAtivo = P.diaSel && P.visaoC === 'dia';
+  const CT = porDiaAtivo ? C.filter(x => dataFim(x) === P.diaSel) : P.statusSel ? B.filter(x => (x.status || 'SEM STATUS').toUpperCase() === P.statusSel) : B;
+  $('tituloTabConcl').textContent = porDiaAtivo ? 'Obras concluídas no dia' : P.statusSel ? 'Obras com status ' + P.statusSel.toLowerCase() : 'Obras da carteira';
+  $('subTabConcl').innerHTML = porDiaAtivo ? `<span class="chipf">Data fim em ${dataBR(P.diaSel)}<button type="button" id="btnLimparDia">mostrar todas</button></span>`
+    : P.statusSel ? `<span class="chipf">${esc(P.statusSel)}<button type="button" id="btnLimparDia">mostrar todas</button></span>`
+    : 'clique no cabeçalho para ordenar · clique numa coluna do ranking' + (P.visaoC === 'dia' ? ' ou num ponto do gráfico' : '') + ' para filtrar';
+  if ($('btnLimparDia')) $('btnLimparDia').onclick = () => { P.diaSel = ''; P.statusSel = ''; desenharProgramacao(); };
+  $('tabConcl').innerHTML = tabelaOrdenavel(CT, colsB, fmtB, P.ordB, ['valor'], x => /CONCLU/i.test(x.status) ? 'ok' : '', ['status'],
+    `<td colspan="4"><b>Total · ${nf(CT.length)} obras</b></td><td class="n">${nf(soma(CT, x => x.valor), 2)}</td><td colspan="4"></td>`);
   ligarOrdem('tabConcl', P.ordB);
 }
 function tabelaOrdenavel(linhas, cols, fmt, ord, numericas, classe, colsClasse, total) {
@@ -1257,6 +1329,27 @@ function grafCarteiras(itens) {
     s += `<text x="${x(i)}" y="${y(it.feito) - 12}" font-size="12.5" font-weight="800" fill="#1E7F4C" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="3.5">${rsBarra(it.feito)}</text>`;
   });
   return s + '</svg>';
+}
+// ranking de status: colunas do maior para o menor valor
+const COR_STATUS = st => /CONCLU/.test(st) ? '#1E9E4A' : /REPROG/.test(st) ? '#E8890C' : /N[ÃA]O PROG/.test(st) ? '#D7262E' : /PROGRAM/.test(st) ? '#034EA1' : '#6B7890';
+function grafStatus(rank, total, sel) {
+  if (!rank.length) return '<div class="vazio">Nenhuma obra nesta carteira.</div>';
+  const { w: W, h: H } = tam('gStatus', Math.max(420, $('gStatus').clientWidth || 600), 300);
+  const esq = 92, dir = 12, cima = 26, baixo = 50, pw = W - esq - dir, ph = H - cima - baixo;
+  const ymax = eixoMax(rank[0].v * 1.15), y = v => cima + ph - v / ymax * ph;
+  const slot = pw / Math.max(rank.length, 3), bw = Math.min(slot * 0.62, 110), x0 = esq + (pw - slot * rank.length) / 2;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Valor por status" font-family="Segoe UI, Open Sans, Arial">`;
+  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${W - dir}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/><text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
+  let rot = '';
+  rank.forEach((r, i) => {
+    const cx = x0 + slot * (i + 0.5), top = y(r.v), cor = COR_STATUS(r.st), apagado = sel && sel !== r.st;
+    s += `<rect data-st="${esc(r.st)}" x="${cx - bw / 2}" y="${top}" width="${bw}" height="${Math.max(y(0) - top, 1)}" rx="3" fill="${cor}" opacity="${apagado ? .35 : 1}"${sel === r.st ? ' stroke="#132958" stroke-width="2.5"' : ''}><title>${esc(r.st)}: ${rs(r.v, 2)} · ${r.n} ${r.n === 1 ? 'obra' : 'obras'}${total ? ' · ' + nf(r.v / total * 100, 1) + '% da carteira' : ''}\nClique para ver as obras</title></rect>`;
+    rot += `<text x="${cx}" y="${top - 7}" font-size="${fonteQueCabe(rsBarra(r.v), slot * 0.98, 12).toFixed(1)}" font-weight="800" fill="#132958" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="3.5" pointer-events="none">${rsBarra(r.v)}</text>`;
+    s += `<text x="${cx}" y="${y(0) + 15}" font-size="${slot < 90 ? 9.5 : 11}" font-weight="800" fill="#1B2333" text-anchor="middle">${i + 1}º ${esc(r.st.toLowerCase().replace(/(^|\s)\S/g, c => c.toUpperCase()))}</text>`;
+    s += `<text x="${cx}" y="${y(0) + 30}" font-size="10.5" fill="#5A6577" text-anchor="middle">${r.n} ${r.n === 1 ? 'obra' : 'obras'}${total ? ' · ' + nf(r.v / total * 100, 1) + '%' : ''}</text>`;
+  });
+  s += `<line x1="${esq}" x2="${W - dir}" y1="${y(0)}" y2="${y(0)}" stroke="#9AA6B8"/>`;
+  return s + rot + '</svg>';
 }
 // obras concluídas por dia (pela data fim): uma posição por dia do período, inclusive os dias sem conclusão (zero)
 function grafPorDia(pontos, sel) {
@@ -1351,6 +1444,8 @@ document.querySelectorAll('.subabas [data-sub]').forEach(b => b.onclick = () => 
   P.sub = b.dataset.sub; document.querySelectorAll('.subabas [data-sub]').forEach(x => x.classList.toggle('on', x === b)); desenharProgramacao(); });
 
 
+document.querySelectorAll('.seg [data-tm]').forEach(b => b.onclick = () => {
+  E.tipoMeta = b.dataset.tm; document.querySelectorAll('.seg [data-tm]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
 document.querySelectorAll('.seg [data-modo]').forEach(b => b.onclick = () => {
   E.modoMes = b.dataset.modo; document.querySelectorAll('.seg [data-modo]').forEach(x => x.classList.toggle('on', x === b)); desenhar(); });
 $('btnAtiv').onclick = () => { const ls = linhasServ(), todas = ls.every(x => E.abertos.has(x.cod_serv));
