@@ -27,7 +27,13 @@ export default function handler(req, res) {
       .map(f => ({ data: f.data, unidade: String(f.unidade || 'Todas').trim() || 'Todas',
         descricao: String(f.descricao || '').trim(), fator: Number(f.fator ?? 0) }))
       .filter(f => dataOk(f.data) && Number.isFinite(f.fator) && f.fator >= 0 && f.fator <= 1);
+    // faixas da campanha (1ª e 2ª faixa por tipo de equipe), guardadas na tabela config
+    const fx = corpo.faixas, num = v => (v === '' || v == null) ? null : (Number.isFinite(Number(v)) && Number(v) >= 0 ? Number(v) : null);
+    const faixas = fx && fx.LM && fx.LV ? JSON.stringify({
+      unidades: (Array.isArray(fx.unidades) ? fx.unidades : ['Petrolina']).map(u => String(u).trim()).filter(Boolean).slice(0, 5),
+      LM: { f1: num(fx.LM.f1), f2: num(fx.LM.f2) }, LV: { f1: num(fx.LV.f1), f2: num(fx.LV.f2) } }) : null;
     await sql.transaction([
+      ...(faixas ? [sql.query(`insert into config (chave, valor) values ('faixas', $1) on conflict (chave) do update set valor = excluded.valor`, [faixas])] : []),
       sql.query('delete from metas_equipe'),
       sql.query(`insert into metas_equipe (equipe, unidade, vigencia, meta_diaria, meta_mensal)
         select * from unnest($1::text[], $2::text[], $3::date[], $4::numeric[], $5::numeric[]) on conflict do nothing`,

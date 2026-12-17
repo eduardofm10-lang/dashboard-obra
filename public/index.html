@@ -1154,7 +1154,7 @@ $('btnPlanilhas').onclick = async () => { $('logDados').textContent = ''; await 
 async function mostrarInfo() {
   const i = (E.dados && E.dados.info) || {};
   let t = i.ultima_atualizacao ? 'Última atualização: ' + new Date(i.ultima_atualizacao).toLocaleString('pt-BR') : 'Ainda não houve atualização.';
-  try { const r = JSON.parse(i.ultimo_resumo || '{}'); if (r.servicos) t += ` · ${nf(r.arquivos)} arquivo(s), ${nf(r.servicos)} serviços`; } catch (_) { }
+  try { const r = JSON.parse(i.ultimo_resumo || '{}'); if (r.servicos) t += ` · ${nf(r.arquivos)} arquivo(s), ${nf(r.servicos)} serviços` + (r.origem === 'automatica' ? ' · feita sozinha pelo programa do computador' : ' · feita pelo site'); } catch (_) { }
   $('infoAtualizacao').textContent = t;
   const h = await pastaGuardada();
   if (h) { $('btnReler').classList.remove('oculto'); $('btnReler').textContent = `Ler "${h.name}" de novo`; }

@@ -50,7 +50,7 @@ export default function handler(req, res) {
         from metas_equipe order by equipe, vigencia`),
       sql.query(`select to_char(data, 'YYYY-MM-DD') as data, unidade, descricao, fator::float8 as fator
         from feriados order by data, unidade`),
-      sql.query(`select chave, valor from config where chave like 'ultima_%'`),
+      sql.query(`select chave, valor from config where chave like 'ultima_%' or chave = 'faixas'`),
     ]);
     const info = Object.fromEntries(cfg.map(c => [c.chave, c.valor]));
     return res.status(200).json({ mes, ini, fim, meses, servicos, mensal, placas, metas, feriados, info });
