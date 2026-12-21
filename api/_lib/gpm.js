@@ -101,3 +101,32 @@ export async function marcarAtualizacao(resumo) {
   await sql.query(`insert into config (chave, valor) values ('ultima_atualizacao', $1), ('ultimo_resumo', $2)
     on conflict (chave) do update set valor = excluded.valor`, [new Date().toISOString(), JSON.stringify(resumo || {})]);
 }
+
+// mês que o arquivo representa: o da pasta MM.AAAA onde ele está (ex.: 2026/12.2026/arquivo.csv);
+// sem pasta de mês, o mês dos serviços, se todos forem do mesmo mês. Se não der para saber: null (não limpa nada).
+export function mesDoArquivo(caminho, datas) {
+  const lista = (datas || []).map(d => String(d).slice(0, 7));
+  if (!lista.length) return null;
+  const m = /(\d{2})\.(\d{4})[\\/][^\\/]*$/.exec(caminho || '');
+  if (m) { const mes = `${m[2]}-${m[1]}`; return lista.filter(x => x === mes).length * 2 > lista.length ? mes : null; } // arquivo na pasta errada: não limpa
+  const ms = [...new Set(lista)];
+  return ms.length === 1 ? ms[0] : null;
+}
+
+// Cada arquivo é a verdade do seu mês: tira do banco os serviços daquele mês que não estão mais no arquivo
+// (ex.: os de hoje, que vieram numa atualização anterior, ou serviços excluídos no GPM).
+// Só apaga o que veio de arquivo igual ou mais antigo; o que veio de um arquivo mais novo fica.
+// limpezas: [{ mes: 'AAAA-MM', versao, cods: [cod_serv, ...] }]
+export async function limparMeses(limpezas) {
+  let removidos = 0;
+  for (const l of limpezas || []) {
+    if (!l || !/^\d{4}-\d{2}$/.test(l.mes || '') || !Array.isArray(l.cods) || !l.cods.length || !l.versao) continue;
+    const cond = `data_servico >= $1::date and data_servico < ($1::date + interval '1 month')
+      and coalesce(versao, '') <= $2 and not (cod_serv = any($3::text[]))`;
+    const p = [l.mes + '-01', String(l.versao), l.cods.map(String)];
+    const [{ n }] = await sql.query(`select count(*)::int as n from servicos where ${cond}`, p);
+    if (n) await sql.query(`delete from servicos where ${cond}`, p);
+    removidos += n;
+  }
+  return removidos;
+}
