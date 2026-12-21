@@ -2,7 +2,7 @@
 // Usado pelo programa que baixa o relatório sozinho todo dia (atualizar_gpm.py).
 // POST { arquivos: [{ nome, caminho, modificado, base64 }] }
 import { executar } from './_lib/db.js';
-import { PREFIXO, servicosDoArquivo, gravarServicos, marcarAtualizacao } from './_lib/gpm.js';
+import { PREFIXO, servicosDoArquivo, gravarServicos, marcarAtualizacao, mesDoArquivo, limparMeses } from './_lib/gpm.js';
 
 export default function handler(req, res) {
   return executar(req, res, async () => {
@@ -19,9 +19,13 @@ export default function handler(req, res) {
       try {
         const { servicos, atividades } = servicosDoArquivo(nome, Buffer.from(a.base64, 'base64'), versao, a.caminho || nome);
         for (let i = 0; i < servicos.length; i += 1000) await gravarServicos(servicos.slice(i, i + 1000));
+        // o mês do arquivo fica igual ao arquivo: sai do banco o que não está mais nele (ex.: serviços de hoje de uma atualização anterior)
+        const mes = mesDoArquivo(a.caminho || nome, servicos.map(s => s.data));
+        const removidos = mes ? await limparMeses([{ mes, versao, cods: servicos.map(s => s.cod_serv) }]) : 0;
         servicos.forEach(s => meses.add(s.data.slice(0, 7)));
         resumo.arquivos++; resumo.atividades += atividades; resumo.servicos += servicos.length;
-        detalhes.push({ nome, servicos: servicos.length, atividades });
+        resumo.removidos = (resumo.removidos || 0) + removidos;
+        detalhes.push({ nome, servicos: servicos.length, atividades, removidos });
       } catch (e) { detalhes.push({ nome, erro: e.message }); }
     }
     resumo.meses = [...meses].sort();
