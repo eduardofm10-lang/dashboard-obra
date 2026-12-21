@@ -46,7 +46,14 @@ export function lerCsv(txt) {
 const numBR = v => { if (!v) return 0; const n = Number(String(v).replace(/\./g, '').replace(',', '.')); return Number.isFinite(n) ? n : 0; };
 const dataISO = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})/.exec(v || ''); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 const dataHoraISO = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})(?:\s+(\d{2}):(\d{2}))?/.exec(v || ''); return m ? `${m[3]}-${m[2]}-${m[1]}T${m[4] || '00'}:${m[5] || '00'}` : null; };
-const unidadeDe = dep => { const d = (dep || '').toUpperCase(); return d.includes('PETROLINA') ? 'Petrolina' : d.includes('RECIFE') ? 'Recife' : (dep || ''); };
+// unidade = coluna centro_servico sem o "UTD" e sem o "CONSTRUCAO" (ex.: UTD SERRA TALHADA CONSTRUCAO -> Serra Talhada)
+const MINUSC = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+const titulo = t => t.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => i && MINUSC.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+const unidadeDe = (centro, dep) => {
+  const c = (centro || '').trim().toUpperCase().replace(/^UTD\s+/, '').replace(/\s+CONSTRU[CÇ][AÃ]O$/, '').trim();
+  if (c) return titulo(c);
+  const d = (dep || '').toUpperCase(); return d.includes('PETROLINA') ? 'Petrolina' : d.includes('RECIFE') ? 'Recife' : (dep || '');
+};
 
 // um arquivo -> serviços somados (uma linha por serviço, com as atividades em itens)
 export function servicosDoArquivo(nome, buf, versao, caminho) {
@@ -56,7 +63,7 @@ export function servicosDoArquivo(nome, buf, versao, caminho) {
     const cod = r.cod_serv, data = dataISO(r.data_servico);
     if (!cod || !data) continue;
     atividades++;
-    if (!porServ.has(cod)) porServ.set(cod, { cod_serv: cod, data, unidade: unidadeDe(r.Departamento), equipe: (r.des_equipe || '').trim().toUpperCase(),
+    if (!porServ.has(cod)) porServ.set(cod, { cod_serv: cod, data, unidade: unidadeDe(r.centro_servico, r.Departamento), equipe: (r.des_equipe || '').trim().toUpperCase(),
       responsavel: r.responsavel || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
       nome_obra: r.nome_obra || null, pep: r.cod_pep_obra || null, tipo_servico: r.tipo_servico || null, retorno_campo: r.retorno_campo || null,
       inicio: dataHoraISO(r.data_inicio), fim: dataHoraISO(r.data_fim), valor: 0, atividades: 0, itens: [], arquivo: caminho || nome, versao });
