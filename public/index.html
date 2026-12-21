@@ -1079,23 +1079,32 @@ const unidadeDe = (centro, dep) => {
   const d = (dep || '').toUpperCase(); return d.includes('PETROLINA') ? 'Petrolina' : d.includes('RECIFE') ? 'Recife' : (dep || '');
 };
 
+// mês que o arquivo representa: o da pasta MM.AAAA onde ele está; sem pasta de mês, o mês dos serviços (se for um só)
+function mesDoArquivo(caminho, datas) {
+  const lista = (datas || []).map(d => String(d).slice(0, 7));
+  if (!lista.length) return null;
+  const m = /(\d{2})\.(\d{4})[\\/][^\\/]*$/.exec(caminho || '');
+  if (m) { const mes = `${m[2]}-${m[1]}`; return lista.filter(x => x === mes).length * 2 > lista.length ? mes : null; } // arquivo na pasta errada: não limpa
+  const ms = [...new Set(lista)];
+  return ms.length === 1 ? ms[0] : null;
+}
 async function processarArquivos(arquivos) {
   const alvo = arquivos.filter(a => a.name.toLowerCase().startsWith(PREFIXO) && /\.(csv|zip)$/i.test(a.name));
   if (!alvo.length) { log('Nenhum arquivo ' + PREFIXO + '… (.csv ou .zip) encontrado.'); return null; }
   log(`${alvo.length} arquivo(s) encontrado(s).`);
-  const porServ = new Map(); let linhasLidas = 0;
+  const porServ = new Map(), limpezas = new Map(); let linhasLidas = 0;
   for (const a of alvo) {
     const versao = new Date(a.lastModified).toISOString() + ' ' + a.name;
     let textos;
     try {
       textos = /\.zip$/i.test(a.name) ? await lerZip(await a.arrayBuffer()) : [{ nome: a.name, texto: await a.text() }];
     } catch (e) { log(`  ✕ ${a.caminho || a.name}: ${e.message}`); continue; }
-    let n = 0;
+    let n = 0; const codsArq = new Set(), datasArq = [];
     for (const t of textos) {
       for (const r of lerCsv(t.texto)) {
         const cod = r.cod_serv, data = dataISO(r.data_servico);
         if (!cod || !data) continue;
-        n++;
+        n++; codsArq.add(cod); datasArq.push(data);
         const atual = porServ.get(cod);
         if (atual && atual.versao > versao) continue;
         if (!atual || atual.versao < versao) {
@@ -1109,20 +1118,28 @@ async function processarArquivos(arquivos) {
       }
     }
     linhasLidas += n;
+    // cada mês fica igual aos arquivos da pasta dele: guarda os serviços do arquivo para tirar do banco o que não está mais aqui
+    const mesArq = mesDoArquivo(a.caminho || a.name, datasArq);
+    if (mesArq && codsArq.size) {
+      const l = limpezas.get(mesArq) || { mes: mesArq, versao: '', cods: new Set() };
+      codsArq.forEach(c => l.cods.add(c)); if (versao > l.versao) l.versao = versao; limpezas.set(mesArq, l);
+    }
     log(`  ✓ ${a.caminho || a.name}: ${nf(n)} atividades`);
   }
   const servicos = [...porServ.values()].map(s => ({ ...s, valor: Math.round(s.valor * 100) / 100 }));
   const meses = [...new Set(servicos.map(s => s.data.slice(0, 7)))].sort();
   log(`Total: ${nf(linhasLidas)} atividades em ${nf(servicos.length)} serviços (${meses.map(rotMes).join(', ')}).`);
-  return { servicos, resumo: { arquivos: alvo.length, atividades: linhasLidas, servicos: servicos.length, meses } };
+  const limpar = [...limpezas.values()].map(l => ({ mes: l.mes, versao: l.versao, cods: [...l.cods] }));
+  return { servicos, limpar, resumo: { arquivos: alvo.length, atividades: linhasLidas, servicos: servicos.length, meses } };
 }
 async function enviar(res) {
   if (!res || !res.servicos.length) return;
   const lote = 400, tot = res.servicos.length;
   for (let i = 0; i < tot; i += lote) {
     const parte = res.servicos.slice(i, i + lote), final = i + lote >= tot;
-    await api('importar', { method: 'POST', body: JSON.stringify({ servicos: parte, final, resumo: final ? res.resumo : undefined }) });
+    const r = await api('importar', { method: 'POST', body: JSON.stringify({ servicos: parte, final, resumo: final ? res.resumo : undefined, limpar: final ? res.limpar : undefined }) });
     log(`  enviados ${nf(Math.min(i + lote, tot))} de ${nf(tot)}`);
+    if (final && r && r.removidos) log(`  ${nf(r.removidos)} serviço(s) que não estão mais nos arquivos saíram do banco (ex.: dias depois do fim do arquivo).`);
   }
   log('Pronto. Banco atualizado.');
   await carregar(res.resumo.meses[res.resumo.meses.length - 1]);
