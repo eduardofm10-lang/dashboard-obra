@@ -21,7 +21,7 @@ export default function handler(req, res) {
 
     const [servicos, mensal, placas, metas, feriados, cfg] = await Promise.all([
       sql.query(`select cod_serv, to_char(data_servico, 'YYYY-MM-DD') as data, unidade, equipe, responsavel, placa, nota,
-          nome_obra, pep, tipo_servico, retorno_campo,
+          nome_obra, pep, supervisor, tipo_servico, retorno_campo,
           to_char(data_inicio, 'YYYY-MM-DD"T"HH24:MI') as inicio, to_char(data_fim, 'YYYY-MM-DD"T"HH24:MI') as fim,
           valor::float8 as valor, atividades, itens
         from servicos where data_servico >= $1 and data_servico < $2
