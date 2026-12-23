@@ -158,6 +158,27 @@ body.tela #pag-producao .p{display:flex;flex-direction:column;min-height:0;paddi
 body.tela #gDia,body.tela #gMensal,body.tela #gEquipes{flex:1;min-height:0;overflow:hidden}
 body.tela #gDia svg,body.tela #gMensal svg,body.tela #gEquipes svg{width:100%;height:100%}
 }
+/* ---------- erros de lançamento (LM × LV) ---------- */
+table.ativ tr.errada td{color:#C8102E;background:#FDECEC!important;font-weight:700}
+.tagerr{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:#EC1C24;color:#fff;font-size:10px;font-weight:800;line-height:16px;vertical-align:1px;white-space:nowrap}
+.nerr{display:inline-block;margin-left:4px;min-width:17px;padding:0 4px;border-radius:9px;background:#EC1C24;color:#fff;font-size:10.5px;font-weight:800;line-height:17px;text-align:center}
+.tserv td.ab{white-space:nowrap}
+.tserv tr.comerro td:first-child{box-shadow:inset 3px 0 0 #EC1C24}
+td.err{color:#C8102E;font-weight:700}
+table.terr td{max-width:165px}table.terr td.rs span{display:block;overflow:hidden;text-overflow:ellipsis}table.terr td.rs .r2{color:var(--tinta2);font-size:10.5px}table.terr td.err{white-space:normal;min-width:300px;max-width:none}
+#pag-erros .grade{grid-template-columns:minmax(280px,.85fr) minmax(0,3fr);align-items:start}
+@media (max-width:1100px){#pag-erros .grade{grid-template-columns:1fr}}
+.rank{display:flex;flex-direction:column;gap:3px;max-height:calc(100vh - 290px);overflow:auto}
+.rank button{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1.4fr) auto;align-items:center;gap:10px;border:1.5px solid transparent;background:transparent;border-radius:8px;padding:6px 8px;cursor:pointer;text-align:left;color:var(--tinta);font:inherit}
+.rank button:hover{background:#F3F6FB}.rank button.on{border-color:#EC1C24;background:#FDECEC}
+.rank .rn{min-width:0}.rank .rn b{font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .rn small{display:block;color:var(--tinta2);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rank .rb{height:14px;background:#F1F3F7;border-radius:7px;overflow:hidden}.rank .rb i{display:block;height:100%;background:#EC1C24;border-radius:7px}
+.rank .rv{font-weight:800;color:#C8102E;font-size:13px;text-align:right;white-space:nowrap}.rank .rv small{display:block;font-weight:600;color:var(--tinta2);font-size:10.5px}
+body.escuro table.ativ tr.errada td{background:#3A1C22!important;color:#FF8A8F}
+body.escuro td.err,body.escuro .rank .rv{color:#FF7A7F}
+body.escuro .rank button:hover{background:#1F2D48}body.escuro .rank button.on{background:#3A1C22}body.escuro .rank .rb{background:#22304D}
+
 /* ---------- modo escuro ---------- */
 body.escuro{--fundo:#0E1524;--card:#172238;--linha:#2A3854;--tinta:#E4EAF4;--tinta2:#9AA8BF;--cinza:#5E6C86;color-scheme:dark}
 body.escuro .topo,body.escuro .aba,body.escuro .f,body.escuro .msp,body.escuro .c,body.escuro .p,body.escuro .btn.sec,body.escuro .btn.vm,body.escuro .edit input,body.escuro .edit select{background:var(--card)}
@@ -216,6 +237,7 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
   <nav class="abas" id="abas">
     <button class="aba on" data-pag="producao">Produção</button>
     <button class="aba" data-pag="servicos">Serviços</button>
+    <button class="aba" data-pag="erros">Erros</button>
     <button class="aba" data-pag="veiculos">Veículos</button>
     <button class="aba" data-pag="programacao">Programação</button>
     <button class="aba adm" data-pag="metas">Metas</button>
@@ -256,10 +278,25 @@ body.tela .f[data-filtro="carteira"],body.tela .f[data-filtro="statusProg"]{flex
   </section>
 
   <section id="pag-servicos" class="oculto">
-    <div class="cards" id="cardsServ" style="grid-template-columns:repeat(3,1fr)"></div>
+    <div class="cards" id="cardsServ" style="grid-template-columns:repeat(4,1fr)"></div>
     <div class="grade"><div class="p"><div class="h"><span class="t">Serviços por dia e equipe</span><span class="s">uma linha por serviço · clique na linha para ver as atividades · clique no cabeçalho para ordenar</span>
       <span class="leg"><button class="btn sec" id="btnAtiv" type="button">Mostrar todas as atividades</button><button class="btn sec" id="btnCsv">Baixar CSV</button></span></div>
       <div class="tab" id="tabServ"></div></div></div>
+  </section>
+
+  <section id="pag-erros" class="oculto">
+    <div class="cards" id="cardsErros" style="grid-template-columns:repeat(4,1fr)"></div>
+    <div class="grade">
+      <div class="p"><div class="h"><span class="t">Quem mais erra</span>
+        <span class="seg" role="group" aria-label="Agrupar por"><button type="button" data-ev="equipe" class="on">Por equipe</button><button type="button" data-ev="supervisor">Por supervisor</button></span>
+        <span class="s">atividades com tipo errado · clique para filtrar a tabela</span></div>
+        <div id="rankErros"></div></div>
+      <div class="p"><div class="h"><span class="t">Lançamentos para corrigir no GPM</span><span class="s" id="subErros"></span>
+        <span class="leg"><button class="btn sec" id="btnCsvErros" type="button">Baixar CSV</button></span></div>
+        <div class="tab" id="tabErros"></div></div>
+    </div>
+    <div class="obs"><b>Regra:</b> equipe de linha morta (COLM, CMLM) só pode lançar atividade <b>LM</b>; equipe de linha viva (COLV, CMLV) só atividade <b>LV</b>.
+      O tipo da atividade é a sigla LM ou LV da descrição (ex.: "INSTALAR PINO COM ISOLADOR LV - OBRA" é LV). Atividade sem LM/LV, como as de blindagem, não conta.<span id="obsErros"></span></div>
   </section>
 
   <section id="pag-veiculos" class="oculto">
@@ -425,6 +462,11 @@ function faixasAtuais() {
   return FAIXAS_PADRAO;
 }
 const tipoLinha = eq => /LV\d/i.test(eq) ? 'LV' : /LM\d/i.test(eq) ? 'LM' : null;
+// erro de lançamento: equipe LM (COLM01, CMLM02…) com atividade LV, ou equipe LV com atividade LM.
+// O tipo da atividade é a última sigla LM ou LV da descrição ("INSTALAR PINO COM ISOLADOR LV - OBRA" → LV); sem sigla (blindagem) não conta.
+const tipoAtividade = des => { const a = String(des || '').toUpperCase().match(/\b(LM|LV)\b/g); return a ? a[a.length - 1] : null; };
+const ativErrada = (s, a) => { const te = tipoLinha(s.equipe), ta = tipoAtividade(a && a[1]); return !!(te && ta && te !== ta); };
+const errosDoServico = s => (s.itens || []).filter(a => ativErrada(s, a));
 const NOME_META = { geral: 'Geral', f1: '1ª faixa', f2: '2ª faixa' };
 function metaFaixaMes(eq, faixa) {
   const F = faixasAtuais(), un = unidadeDaEquipe(eq), tl = tipoLinha(eq);
@@ -727,11 +769,15 @@ const ICONES = {
   cifrao: '<circle cx="12" cy="12" r="9"/><path d="M15 9c-.6-1-1.7-1.5-3-1.5-1.7 0-3 .9-3 2.2 0 3 6 1.6 6 4.6 0 1.3-1.3 2.2-3 2.2-1.4 0-2.6-.6-3.2-1.6M12 6v1.5M12 16.5V18"/>',
   caminhao: '<path d="M2 7h11v9H2z"/><path d="M13 10h4l3 3v3h-7z"/><circle cx="6" cy="17.5" r="1.8"/><circle cx="16.5" cy="17.5" r="1.8"/>',
   troca: '<path d="M4 9h13l-3-3"/><path d="M20 15H7l3 3"/>',
-  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'
+  relogio: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  alerta: '<path d="M12 3.5l9.5 16.5h-19z"/><path d="M12 10v4.5"/><circle cx="12" cy="17.3" r="1" fill="currentColor"/>'
 };
 const COR_IC = { vermelho: '#EC1C24', azul: '#034EA1', verde: '#1E9E4A', laranja: '#E8890C', marinho: '#132958', cinza: '#6B7890', roxo: '#6A4FC8' };
 function iconeDe(l, d, extra) {
   const t = l.toLowerCase();
+  if (t.startsWith('serviços com erro') || t.startsWith('atividades erradas')) return ['alerta', 'vermelho'];
+  if (t.startsWith('valor lançado errado')) return ['cifrao', 'vermelho'];
+  if (t.startsWith('equipes com erro')) return ['equipe', 'vermelho'];
   if (t.startsWith('obras analisadas') || t.startsWith('obras na carteira')) return ['lista', 'azul'];
   if (t.startsWith('média')) return ['medidor', /acima/.test(d || '') ? 'verde' : 'azul'];
   if (t.startsWith('acima da meta') || t.startsWith('obras concluídas')) return ['ok', 'verde'];
@@ -881,18 +927,20 @@ function tabelaAtividades(s) {
   if (!it) return '<div class="ativ vz">Atividades ainda não gravadas para este serviço. Leia a pasta de novo em "Atualizar dados" para trazê-las.</div>';
   if (!it.length) return '<div class="ativ vz">Serviço sem atividades apontadas.</div>';
   return `<table class="ativ"><tr><th>Código</th><th>Atividade</th><th>Un.</th><th class="n">Qtd</th><th class="n">Valor unit. (R$)</th><th class="n">Valor total (R$)</th></tr>` +
-    it.map(a => `<tr><td>${esc(a[0])}</td><td>${esc(a[1])}</td><td>${esc(a[2])}</td><td class="n">${nQtd(a[3])}</td><td class="n">${nf(a[4], 2)}</td><td class="n">${nf(a[5], 2)}</td></tr>`).join('') + '</table>';
+    it.map(a => { const er = ativErrada(s, a);
+      return `<tr${er ? ` class="errada" title="Equipe ${tipoLinha(s.equipe)} lançou atividade ${tipoAtividade(a[1])}"` : ''}><td>${esc(a[0])}</td><td>${esc(a[1])}${er ? ` <span class="tagerr">${tipoAtividade(a[1])} em equipe ${tipoLinha(s.equipe)}</span>` : ''}</td><td>${esc(a[2])}</td><td class="n">${nQtd(a[3])}</td><td class="n">${nf(a[4], 2)}</td><td class="n">${nf(a[5], 2)}</td></tr>`; }).join('') + '</table>';
 }
 function desenharServicos() {
   const ls = linhasServ();
   const todasAb = ls.length && ls.every(s => E.abertos.has(s.cod_serv));
   $('btnAtiv').textContent = todasAb ? 'Recolher atividades' : 'Mostrar todas as atividades';
   $('cardsServ').innerHTML = card('Serviços ' + ({ dia: 'no dia', 'mês': 'no mês', 'período': 'no período' })[tipoPeriodo()], nf(ls.length), rotPeriodo()) +
-    card('Equipes com serviço', nf(new Set(ls.map(s => s.equipe)).size)) + card('Produzido', rs(soma(ls, s => s.valor)));
+    card('Equipes com serviço', nf(new Set(ls.map(s => s.equipe)).size)) + card('Produzido', rs(soma(ls, s => s.valor))) +
+    card('Serviços com erro', nf(ls.filter(s => errosDoServico(s).length).length), 'atividade LM em equipe LV ou o contrário · veja a aba Erros');
   const fmt = (c, s) => c === 'data' ? dataBR(s.data) : c === 'valor' ? nf(s.valor, 2) : (c === 'inicio' || c === 'fim') ? (s[c] ? (s[c].slice(0, 10) === s.data ? s[c].slice(11, 16) : dataHoraBR(s[c]).slice(0, 5) + ' ' + s[c].slice(11, 16)) : '') : esc(s[c]);
   $('tabServ').innerHTML = ls.length ? `<table class="tserv"><tr><th class="ab" title="Atividades">Ativ.</th>${COLS_SERV.map(([c, t]) => `<th data-c="${c}"${c === 'valor' ? ' class="n"' : ''}>${t}${E.ordemServ.c === c ? (E.ordemServ.d > 0 ? ' ▲' : ' ▼') : ''}</th>`).join('')}</tr>` +
-    ls.map(s => { const ab = E.abertos.has(s.cod_serv), n = s.itens ? s.itens.length : s.atividades;
-      return `<tr class="ls${ab ? ' aberta' : ''}" data-cod="${esc(s.cod_serv)}"><td class="ab"><button type="button" class="btab" aria-expanded="${ab}" title="${ab ? 'Esconder' : 'Ver'} as atividades">${ab ? '▾' : '▸'} ${nf(n)}</button></td>${COLS_SERV.map(([c]) => `<td${c === 'valor' ? ' class="n"' : ''} title="${esc(c === 'obra' ? (s.nome_obra || s.obra) : s[c])}">${c === 'equipe' ? '<b>' + fmt(c, s) + '</b>' : fmt(c, s)}</td>`).join('')}</tr>` +
+    ls.map(s => { const ab = E.abertos.has(s.cod_serv), n = s.itens ? s.itens.length : s.atividades, ne = errosDoServico(s).length;
+      return `<tr class="ls${ab ? ' aberta' : ''}${ne ? ' comerro' : ''}" data-cod="${esc(s.cod_serv)}"><td class="ab"><button type="button" class="btab" aria-expanded="${ab}" title="${ab ? 'Esconder' : 'Ver'} as atividades">${ab ? '▾' : '▸'} ${nf(n)}</button>${ne ? `<span class="nerr" title="${ne} atividade(s) com tipo diferente da equipe">${ne}</span>` : ''}</td>${COLS_SERV.map(([c]) => `<td${c === 'valor' ? ' class="n"' : ''} title="${esc(c === 'obra' ? (s.nome_obra || s.obra) : s[c])}">${c === 'equipe' ? '<b>' + fmt(c, s) + '</b>' : fmt(c, s)}</td>`).join('')}</tr>` +
         (ab ? `<tr class="sub"><td></td><td colspan="${COLS_SERV.length}">${tabelaAtividades(s)}</td></tr>` : ''); }).join('') +
     `<tr class="tot"><td></td><td>Total</td><td colspan="${COLS_SERV.length - 2}">${nf(ls.length)} serviços · ${nf(soma(ls, s => s.itens ? s.itens.length : s.atividades))} atividades</td><td class="n">${nf(soma(ls, s => s.valor), 2)}</td></tr></table>`
     : '<div class="vazio">Nenhum serviço para os filtros escolhidos.</div>';
@@ -901,6 +949,58 @@ function desenharServicos() {
     const c = tr.dataset.cod; if (E.abertos.has(c)) E.abertos.delete(c); else E.abertos.add(c); desenharServicos();
   });
   $('tabServ').querySelectorAll('th[data-c]').forEach(th => th.onclick = () => { const c = th.dataset.c; E.ordemServ = { c, d: E.ordemServ.c === c ? -E.ordemServ.d : (c === 'data' || c === 'valor' ? -1 : 1) }; desenharServicos(); });
+}
+// ------------------------------------------------------------------ erros de lançamento
+const ER = { visao: 'equipe', sel: '' };
+const chaveErro = x => ER.visao === 'equipe' ? x.s.equipe : (x.s.supervisor || 'Sem supervisor');
+const maisFrequente = l => { const c = {}; l.filter(Boolean).forEach(v => c[v] = (c[v] || 0) + 1); return Object.keys(c).sort((a, b) => c[b] - c[a])[0] || ''; };
+function linhasErros() {
+  return servicosFiltrados().flatMap(s => errosDoServico(s).map(a => ({ s, a })))
+    .sort((x, y) => y.s.data.localeCompare(x.s.data) || (x.s.equipe || '').localeCompare(y.s.equipe || '') || String(x.s.cod_serv).localeCompare(String(y.s.cod_serv)));
+}
+function desenharErros() {
+  const sv = servicosFiltrados(), todos = linhasErros();
+  const servErr = new Set(todos.map(x => x.s.cod_serv)), eqs = new Set(sv.map(s => s.equipe)), eqErr = new Set(todos.map(x => x.s.equipe));
+  const nAtiv = soma(sv, s => (s.itens || []).length), pctTxt = (a, b) => b ? nf(a / b * 100, 1) + '%' : '0%';
+  $('cardsErros').innerHTML =
+    card('Serviços com erro', nf(servErr.size), `${pctTxt(servErr.size, sv.length)} dos ${nf(sv.length)} serviços · ${rotPeriodo()}`) +
+    card('Atividades erradas', nf(todos.length), `de ${nf(nAtiv)} atividades lançadas`) +
+    card('Valor lançado errado', rs(soma(todos, x => x.a[5]), 2), 'soma das atividades com tipo errado') +
+    card('Equipes com erro', nf(eqErr.size), `de ${nf(eqs.size)} equipes com serviço`);
+  // quem mais erra
+  const grupos = new Map();
+  todos.forEach(x => { const k = chaveErro(x); const g = grupos.get(k) || { k, n: 0, serv: new Set(), valor: 0, l: [] }; g.n++; g.serv.add(x.s.cod_serv); g.valor += x.a[5] || 0; g.l.push(x); grupos.set(k, g); });
+  const rank = [...grupos.values()].sort((a, b) => b.n - a.n || b.valor - a.valor || a.k.localeCompare(b.k));
+  if (ER.sel && !grupos.has(ER.sel)) ER.sel = '';
+  const max = rank.length ? rank[0].n : 1;
+  const sub = g => ER.visao === 'equipe'
+    ? [tipoLinha(g.k), unidadeDaEquipe(g.k), maisFrequente(g.l.map(x => x.s.responsavel))].filter(Boolean).join(' · ')
+    : `${new Set(g.l.map(x => x.s.equipe)).size} equipe(s): ${[...new Set(g.l.map(x => x.s.equipe))].sort().join(', ')}`;
+  $('rankErros').innerHTML = rank.length ? '<div class="rank">' + rank.map(g =>
+    `<button type="button" data-k="${esc(g.k)}" class="${g.k === ER.sel ? 'on' : ''}" title="${esc(g.k)}: ${nf(g.n)} atividade(s) errada(s) em ${nf(g.serv.size)} serviço(s) · ${rs(g.valor, 2)}">
+      <span class="rn"><b>${esc(g.k)}</b><small>${esc(sub(g))}</small></span>
+      <span class="rb"><i style="width:${Math.max(4, g.n / max * 100).toFixed(1)}%"></i></span>
+      <span class="rv">${nf(g.n)}<small>${nf(g.serv.size)} serv. · ${rs(g.valor)}</small></span></button>`).join('') + '</div>'
+    : '<div class="vazio">Nenhum lançamento errado no período escolhido.</div>';
+  $('rankErros').querySelectorAll('button[data-k]').forEach(b => b.onclick = () => { ER.sel = ER.sel === b.dataset.k ? '' : b.dataset.k; desenharErros(); });
+  // tabela para corrigir
+  const ls = ER.sel ? todos.filter(x => chaveErro(x) === ER.sel) : todos;
+  $('subErros').textContent = `${nf(ls.length)} atividade(s) em ${nf(new Set(ls.map(x => x.s.cod_serv)).size)} serviço(s)` + (ER.sel ? ` · só ${ER.sel} (clique de novo para ver todos)` : ' · mais recentes primeiro');
+  $('tabErros').innerHTML = ls.length ? `<table class="terr"><tr><th>Data</th><th>Equipe</th><th>Responsável / Supervisor</th><th>Serviço</th><th>Obra</th><th>Código</th><th>Atividade lançada</th><th class="n">Qtd</th><th class="n">Valor (R$)</th></tr>` +
+    ls.map(({ s, a }) => `<tr><td>${dataBR(s.data)}</td><td><b>${esc(s.equipe)}</b> <span class="tagerr" style="background:#6B7890">${tipoLinha(s.equipe)}</span></td><td class="rs" title="Responsável: ${esc(s.responsavel)} · Supervisor: ${esc(s.supervisor || 'sem supervisor')}"><span>${esc(s.responsavel)}</span><span class="r2">${esc(s.supervisor || 'sem supervisor')}</span></td>
+      <td>${esc(s.cod_serv)}</td><td title="${esc(s.nome_obra || s.obra)}">${esc(s.obra)}</td><td>${esc(a[0])}</td>
+      <td class="err">${esc(a[1])} <span class="tagerr">${tipoAtividade(a[1])} em equipe ${tipoLinha(s.equipe)}</span></td><td class="n">${nQtd(a[3])}</td><td class="n">${nf(a[5], 2)}</td></tr>`).join('') +
+    `<tr class="tot"><td></td><td>Total</td><td colspan="6">${nf(ls.length)} atividade(s) errada(s)</td><td class="n">${nf(soma(ls, x => x.a[5]), 2)}</td></tr></table>`
+    : '<div class="vazio">Nenhum lançamento errado para os filtros escolhidos.</div>';
+  $('obsErros').innerHTML = todos.some(x => !x.s.supervisor) ? ' Alguns serviços ainda estão sem supervisor: leia a pasta de novo em <b>Atualizar dados</b> para trazer essa coluna do GPM.' : '';
+}
+function baixarCsvErros() {
+  const q = v => { v = String(v ?? ''); return /[;"\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  const ls = ER.sel ? linhasErros().filter(x => chaveErro(x) === ER.sel) : linhasErros();
+  const cab = ['Data', 'Equipe', 'Tipo da equipe', 'Responsável', 'Supervisor', 'Unidade', 'Serviço', 'Obra', 'Nome da obra', 'Cód. atividade', 'Atividade lançada', 'Tipo da atividade', 'Qtd', 'Valor (R$)'].join(';');
+  const linhas = ls.map(({ s, a }) => [dataBR(s.data), s.equipe, tipoLinha(s.equipe), s.responsavel, s.supervisor, unidadeDaEquipe(s.equipe) || s.unidade, s.cod_serv, s.obra, s.nome_obra, a[0], a[1], tipoAtividade(a[1]), nQtd(a[3]), nf(a[5], 2)].map(q).join(';'));
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\uFEFF' + [cab].concat(linhas).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = `erros_lancamento_${rotPeriodo().replace(/[^\w-]+/g, '_')}.csv`; a.click(); URL.revokeObjectURL(a.href);
 }
 function baixarCsv() {
   const ls = linhasServ();
@@ -1109,7 +1209,7 @@ async function processarArquivos(arquivos) {
         if (atual && atual.versao > versao) continue;
         if (!atual || atual.versao < versao) {
           porServ.set(cod, { cod_serv: cod, data, unidade: unidadeDe(r.centro_servico, r.Departamento), equipe: (r.des_equipe || '').trim().toUpperCase(),
-            responsavel: r.responsavel || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
+            responsavel: r.responsavel || null, supervisor: (r.Supervisor || '').trim() || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
             nome_obra: r.nome_obra || null, pep: r.cod_pep_obra || null, tipo_servico: r.tipo_servico || null, retorno_campo: r.retorno_campo || null,
             inicio: dataHoraISO(r.data_inicio), fim: dataHoraISO(r.data_fim), valor: 0, atividades: 0, itens: [], arquivo: a.caminho || a.name, versao });
         }
@@ -1204,7 +1304,7 @@ async function mostrarInfo() {
 }
 
 // ------------------------------------------------------------------ navegação e filtros
-const TITULOS = { programacao: ['Programação <b>das obras</b>', 'Carteira · planilhas VALOR DIA/OBRA e CRONOGRAMA'], producao: ['Produção <b>das obras</b>', 'Por unidade e equipe · GPM'], servicos: ['Serviços por <b>dia e equipe</b>', 'Uma linha por serviço · GPM'],
+const TITULOS = { programacao: ['Programação <b>das obras</b>', 'Carteira · planilhas VALOR DIA/OBRA e CRONOGRAMA'], producao: ['Produção <b>das obras</b>', 'Por unidade e equipe · GPM'], servicos: ['Serviços por <b>dia e equipe</b>', 'Uma linha por serviço · GPM'], erros: ['Erros de <b>lançamento</b>', 'Atividade LV em equipe LM ou LM em equipe LV · GPM'],
   veiculos: ['Rastreio de <b>veículos</b>', 'Último uso de cada placa · GPM'], metas: ['Metas <b>por equipe</b>', 'Meta do mês dividida pelos dias úteis'], dados: ['Atualizar <b>dados</b>', 'Pasta Obra detalhada do OneDrive'] };
 // ------------------------------------------------------------------ programação (planilhas do Google)
 const P = { dados: null, status: new Set(), statusSel: '', visaoC: 'cart', sub: 'valor', diaSel: '', carteira: '', ordA: { c: 'sap', d: 1 }, ordB: { c: 'conclusao', d: -1 } };
@@ -1455,7 +1555,7 @@ function irPara(p) {
   document.querySelectorAll('.aba').forEach(b => b.classList.toggle('on', b.dataset.pag === p));
   document.querySelectorAll('main > section').forEach(s => s.classList.toggle('oculto', s.id !== 'pag-' + p));
   $('tituloPag').innerHTML = TITULOS[p][0]; $('subPag').textContent = TITULOS[p][1];
-  const vis = { producao: ['data', 'mes', 'ano', 'unidade', 'equipe', 'retorno'], servicos: ['data', 'mes', 'ano', 'unidade', 'equipe', 'retorno'], veiculos: ['unidade', 'equipe'], programacao: ['carteira', 'statusProg', 'subprog'], metas: ['mesMeta'], dados: [] }[p];
+  const vis = { producao: ['data', 'mes', 'ano', 'unidade', 'equipe', 'retorno'], servicos: ['data', 'mes', 'ano', 'unidade', 'equipe', 'retorno'], erros: ['data', 'mes', 'ano', 'unidade', 'equipe', 'retorno'], veiculos: ['unidade', 'equipe'], programacao: ['carteira', 'statusProg', 'subprog'], metas: ['mesMeta'], dados: [] }[p];
   document.querySelectorAll('[data-filtro]').forEach(f => f.classList.toggle('oculto', !vis.includes(f.dataset.filtro)));
   $('filtros').classList.toggle('oculto', !vis.length);
   if (E.dados) desenhar();
@@ -1471,6 +1571,7 @@ function desenhar() {
     (E.dados.info.ultima_atualizacao ? 'Dados atualizados em ' + new Date(E.dados.info.ultima_atualizacao).toLocaleString('pt-BR') : '');
   if (E.pag === 'producao') desenharProducao();
   if (E.pag === 'servicos') desenharServicos();
+  if (E.pag === 'erros') desenharErros();
   if (E.pag === 'veiculos') desenharVeiculos();
 }
 $('abas').onclick = ev => { const b = ev.target.closest('.aba'); if (b) irPara(b.dataset.pag); };
@@ -1479,6 +1580,11 @@ $('fUnidade').onchange = e => { E.unidade = e.target.value; E.equipe = ''; monta
 $('fEquipe').onchange = e => { E.equipe = e.target.value; desenhar(); };
 $('fRetorno').onchange = e => { E.retorno = e.target.value; desenhar(); };
 $('btnCsv').onclick = baixarCsv;
+$('btnCsvErros').onclick = baixarCsvErros;
+document.querySelectorAll('[data-ev]').forEach(b => b.onclick = () => {
+  ER.visao = b.dataset.ev; ER.sel = '';
+  document.querySelectorAll('[data-ev]').forEach(x => x.classList.toggle('on', x === b)); desenharErros();
+});
 $('fCarteira').onchange = e => { P.carteira = e.target.value; P.diaSel = ''; desenharProgramacao(); };
 $('btnRecarregarProg').onclick = () => abrirProgramacao(true);
 document.querySelectorAll('.seg [data-vc]').forEach(b => b.onclick = () => {
