@@ -38,6 +38,7 @@ export function garantirTabelas() {
       // atividades do serviço: [[código, descrição, unidade, qtd, valor unitário, valor total], ...]
       await sql.query('alter table servicos add column if not exists itens jsonb');
       await sql.query('alter table servicos add column if not exists pep text'); // cod_pep_obra
+      await sql.query('alter table servicos add column if not exists supervisor text'); // coluna Supervisor do GPM
       await sql.query(`create table if not exists metas_equipe (
         equipe text not null, unidade text not null, vigencia date not null,
         meta_diaria numeric(14,2) not null default 0,

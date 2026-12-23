@@ -64,7 +64,7 @@ export function servicosDoArquivo(nome, buf, versao, caminho) {
     if (!cod || !data) continue;
     atividades++;
     if (!porServ.has(cod)) porServ.set(cod, { cod_serv: cod, data, unidade: unidadeDe(r.centro_servico, r.Departamento), equipe: (r.des_equipe || '').trim().toUpperCase(),
-      responsavel: r.responsavel || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
+      responsavel: r.responsavel || null, supervisor: (r.Supervisor || '').trim() || null, placa: (r.placa_veiculo || '').trim().toUpperCase() || null, nota: r.Nota || null,
       nome_obra: r.nome_obra || null, pep: r.cod_pep_obra || null, tipo_servico: r.tipo_servico || null, retorno_campo: r.retorno_campo || null,
       inicio: dataHoraISO(r.data_inicio), fim: dataHoraISO(r.data_fim), valor: 0, atividades: 0, itens: [], arquivo: caminho || nome, versao });
     const s = porServ.get(cod); s.valor += numBR(r.valor_total); s.atividades++;
@@ -75,24 +75,25 @@ export function servicosDoArquivo(nome, buf, versao, caminho) {
 }
 
 const COLS = ['cod_serv', 'data', 'unidade', 'equipe', 'responsavel', 'placa', 'nota', 'nome_obra',
-  'tipo_servico', 'retorno_campo', 'inicio', 'fim', 'valor', 'atividades', 'arquivo', 'versao', 'itens', 'pep'];
+  'tipo_servico', 'retorno_campo', 'inicio', 'fim', 'valor', 'atividades', 'arquivo', 'versao', 'itens', 'pep', 'supervisor'];
 
 // grava (ou atualiza) os serviços; só troca um serviço se a versão (data do arquivo) for igual ou mais nova
 export async function gravarServicos(lista) {
   if (!lista.length) return;
   const col = c => lista.map(s => (s[c] === undefined || s[c] === '' ? null : c === 'itens' ? JSON.stringify(s[c] || []) : s[c]));
   await sql.query(`insert into servicos (cod_serv, data_servico, unidade, equipe, responsavel, placa, nota, nome_obra,
-      tipo_servico, retorno_campo, data_inicio, data_fim, valor, atividades, arquivo, versao, itens, pep, atualizado_em)
+      tipo_servico, retorno_campo, data_inicio, data_fim, valor, atividades, arquivo, versao, itens, pep, supervisor, atualizado_em)
     select t.*, now() from unnest($1::text[], $2::date[], $3::text[], $4::text[], $5::text[], $6::text[], $7::text[],
       $8::text[], $9::text[], $10::text[], $11::timestamp[], $12::timestamp[], $13::numeric[], $14::int[],
-      $15::text[], $16::text[], $17::jsonb[], $18::text[]) as t
+      $15::text[], $16::text[], $17::jsonb[], $18::text[], $19::text[]) as t
     on conflict (cod_serv) do update set
       data_servico = excluded.data_servico, unidade = excluded.unidade, equipe = excluded.equipe,
       responsavel = excluded.responsavel, placa = excluded.placa, nota = excluded.nota,
       nome_obra = excluded.nome_obra, tipo_servico = excluded.tipo_servico,
       retorno_campo = excluded.retorno_campo, data_inicio = excluded.data_inicio,
       data_fim = excluded.data_fim, valor = excluded.valor, atividades = excluded.atividades,
-      arquivo = excluded.arquivo, versao = excluded.versao, itens = excluded.itens, pep = excluded.pep, atualizado_em = now()
+      arquivo = excluded.arquivo, versao = excluded.versao, itens = excluded.itens, pep = excluded.pep,
+      supervisor = excluded.supervisor, atualizado_em = now()
     where coalesce(servicos.versao, '') <= coalesce(excluded.versao, '')`,
     COLS.map(col));
 }
