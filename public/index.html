@@ -885,7 +885,12 @@ function grafEquipes(itens, opt) {
   const y = v => cima + ph - v / ymax * ph, slot = pw / itens.length, twMax = Math.max(...itens.map(i => rsBarra(i.valor).length)) * 11.5 * 0.6, bw = Math.min(slot * 0.86, Math.max(Math.min(slot * 0.56, 70), twMax + 10));
   let rotV = ''; // valores das barras: desenhados por último, por cima da linha da meta
   let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opt.titulo)}" font-family="Segoe UI, Open Sans, Arial">`;
-  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${esq + pw}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/><text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
+  // trechos da linha da meta: equipes vizinhas com a mesma meta (ex.: LM 125.000 e LV 110.000)
+  const trechos = [];
+  itens.forEach((it, i) => { const m = it.meta || 0, u = trechos[trechos.length - 1]; if (u && Math.abs(u.m - m) < 0.5) u.b = i; else trechos.push({ m, a: i, b: i }); });
+  const mEixo = trechos[0].m > 0 ? trechos[0].m : null; // meta do 1º trecho: escrita no eixo da esquerda
+  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${esq + pw}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/>`; if (mEixo == null || Math.abs(y(t) - y(mEixo)) >= 12) s += `<text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
+  const caixas = []; // onde estão os valores das barras, para a etiqueta da meta não cair em cima
   const temMeta = itens.some(i => i.meta != null && i.meta > 0);
   let linha = '';
   if (temMeta) {
@@ -899,6 +904,7 @@ function grafEquipes(itens, opt) {
     if (it.valor > 0) s += `<rect x="${cx - bw / 2}" y="${top}" width="${bw}" height="${y(0) - top}" rx="3" fill="${cor}"><title>${esc(titulo)}</title></rect>`;
     // valor sempre acima da barra (padrão único), com contorno da cor do fundo para ler mesmo sobre a linha da meta
     const fsV = fonteQueCabe(rsBarra(it.valor), slot * 0.96, 11.5);
+    if (it.valor > 0) { const lv = rsBarra(it.valor).length * fsV * 0.6; caixas.push([cx - lv / 2, top - 6 - fsV, cx + lv / 2, top - 3]); }
     if (it.valor > 0) rotV += `<text x="${cx}" y="${top - 6}" font-size="${fsV.toFixed(1)}" font-weight="700" fill="#132958" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="4" stroke-linejoin="round">${rsBarra(it.valor)}</text>`;
     s += `<text x="${cx}" y="${cima + ph + 16}" font-size="11.5" font-weight="700" fill="#1B2333" text-anchor="middle">${esc(it.rotulo)}</text>`;
     if (m > 0) s += `<text x="${cx}" y="${cima + ph + 30}" font-size="11" font-weight="700" fill="${it.valor >= m ? '#1E7F4C' : '#5A6577'}" text-anchor="middle">${nf(it.valor / m * 100, 0)}%${opt.pctLongo ? ' da meta' : ''}</text>`;
@@ -908,7 +914,24 @@ function grafEquipes(itens, opt) {
     // faixa invisível sobre a meta de cada equipe: passando o mouse mostra o valor
     itens.forEach((it, i) => { if (it.meta > 0) s += `<line class="hitmeta" x1="${esq + slot * i}" x2="${esq + slot * (i + 1)}" y1="${y(it.meta)}" y2="${y(it.meta)}" stroke="transparent" stroke-width="12"><title>Meta ${esc(it.rotulo)}: ${rs(it.meta, 2)}</title></line>`; });
     const ultima = itens[itens.length - 1].meta || 0;
-    s += `<text x="${esq + pw + 8}" y="${y(ultima) + 4}" font-size="12" font-weight="700" fill="#EC1C24">Meta</text>`;
+    const yu = y(ultima);
+    if (ultima > 0) s += `<text x="${esq + pw + 8}" y="${yu - 2}" font-size="12" font-weight="700" fill="#EC1C24">Meta</text><text x="${esq + pw + 8}" y="${yu + 12}" font-size="12" font-weight="700" fill="#EC1C24">${rsBarra(ultima)}</text>`;
+    if (mEixo != null) s += `<text x="${esq - 6}" y="${y(mEixo) + 4}" font-size="11.5" font-weight="700" fill="#EC1C24" text-anchor="end">${rsBarra(mEixo)}</text>`;
+    // trechos do meio: etiqueta na própria linha, no lugar que menos encosta nos valores das barras
+    trechos.forEach((t, k) => {
+      if (!(t.m > 0) || (k === 0 && mEixo != null) || k === trechos.length - 1) return;
+      const txt = rsBarra(t.m), lw = txt.length * 6 + 8, x0 = esq + slot * t.a, x1 = esq + slot * (t.b + 1), pos = [];
+      for (let j = t.a; j <= t.b; j++) { pos.push(esq + slot * (j + 0.5)); if (j < t.b) pos.push(esq + slot * (j + 1)); }
+      let melhor = null;
+      pos.forEach(px => [-9, 9, -22, 22].forEach(dy => {
+        const cxn = x1 - x0 > lw ? Math.min(Math.max(px, x0 + lw / 2), x1 - lw / 2) : (x0 + x1) / 2, cy = y(t.m) + dy, c = [cxn - lw / 2, cy - 7, cxn + lw / 2, cy + 7];
+        const bate = caixas.reduce((a, b) => a + Math.max(0, Math.min(c[2], b[2]) - Math.max(c[0], b[0])) * Math.max(0, Math.min(c[3], b[3]) - Math.max(c[1], b[1])), 0);
+        const nota = bate * 10 + Math.abs(dy) + (dy > 0 ? 1 : 0) + (c[1] < 0 ? 500 : 0);
+        if (!melhor || nota < melhor.nota) melhor = { nota, c, cxn, cy };
+      }));
+      caixas.push(melhor.c);
+      rotV += `<g class="tagmeta"><rect x="${melhor.c[0]}" y="${melhor.c[1]}" width="${lw}" height="14" rx="4" fill="#C8102E"/><text x="${melhor.cxn}" y="${melhor.cy + 3.6}" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">${txt}</text></g>`;
+    });
   }
   s += `<line x1="${esq}" x2="${esq + pw}" y1="${y(0)}" y2="${y(0)}" stroke="#9AA6B8"/>`;
   // chave das unidades
