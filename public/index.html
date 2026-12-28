@@ -1135,12 +1135,12 @@ function desenharProducao() {
   const limite = ultimoComDado, primeiroComDado = [...new Set(d.mensal.map(x => x.mes))].sort()[0] || '';
   const todasEq = equipesTodas();
   const unsL = [...new Set(todasEq.map(unidadeDaEquipe).concat(d.mensal.map(x => x.unidade)).filter(Boolean))].sort();
-  const series = unsL.map((u, i) => ({
+  const series = unsL.map((u, i) => [u, i]).filter(([u]) => !E.unidade || u === E.unidade).map(([u, i]) => ({
     nome: u, cor: CORES_UN[i % CORES_UN.length],
     valores: mesesL.map(m => (m > limite || m < primeiroComDado) ? null : soma(d.mensal.filter(x => x.mes === m && (x.unidade === u || (!x.unidade && unidadeDaEquipe(x.equipe) === u))), x => x.valor)),
     metas: mesesL.map(m => { const v = todasEq.filter(e => unidadeDaEquipe(e) === u).map(e => metaMes(e, m)).filter(x => x != null); return v.length ? soma(v) : null; })
   }));
-  $('subMensal').textContent = 'R$ · ' + (anosL.length === 1 ? anosL[0] : anosL[0] + ' a ' + anosL[anosL.length - 1]) + ' · só o filtro Ano';
+  $('subMensal').textContent = 'R$ · ' + (anosL.length === 1 ? anosL[0] : anosL[0] + ' a ' + anosL[anosL.length - 1]) + ' · filtros Ano e Unidade';
   $('legMensal').innerHTML = series.map(sr => `<span><i style="background:${sr.cor}"></i>${esc(sr.nome)}</span>`).join('') + '<span><i class="tr"></i>Meta</span><span><i class="ok"></i>Bateu</span>';
   $('gMensal').innerHTML = grafLinhas(mesesL, series, tam('gMensal', 460, 300));
 
