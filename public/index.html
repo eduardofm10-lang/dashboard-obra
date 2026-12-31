@@ -67,6 +67,7 @@ main{padding:10px 16px 24px}
 .p .h .s{font-size:11px;color:var(--tinta2)}
 .leg{margin-left:auto;display:flex;gap:12px;font-size:11px;color:var(--tinta2);align-items:center;flex-wrap:wrap}
 .leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--azul)}
+.leg i.td{width:18px;height:0;border-top:2.5px dashed #132958;background:none!important;border-radius:0;vertical-align:3px}body.escuro .leg i.td{border-top-color:#C9D4E6}
 .leg i.ok{background:var(--verde)}.leg i.cz{background:var(--cinza)}
 
 .alerta{background:#FDECEC;border:1px solid #F3B4B6;color:#951A1D;border-radius:8px;padding:10px 14px;font-size:13.5px;font-weight:600;margin-top:10px}
@@ -459,6 +460,9 @@ body.tela main{padding:8px 16px 10px}
 body.tela #pag-producao{grid-template-rows:auto minmax(0,1fr) minmax(0,1.05fr);gap:8px;margin-top:8px}
 body.tela .p .h{margin-bottom:0}
 }
+body.escuro svg rect[fill="#1F6FD1"]{fill:url(#neonAzul);filter:drop-shadow(0 0 5px rgba(47,134,255,.6))}
+body.escuro svg rect[fill="#E8890C"]{filter:drop-shadow(0 0 5px rgba(232,137,12,.5))}body.escuro svg rect[fill="#8E44AD"]{fill:#A979FF;filter:drop-shadow(0 0 5px rgba(169,121,255,.5))}
+body:not(.escuro) svg rect[fill="#1F6FD1"]{fill:url(#claroAzul);filter:drop-shadow(0 3px 4px rgba(10,82,194,.22))}
 </style>
 </head>
 <body>
@@ -945,48 +949,81 @@ function grafEquipes(itens, opt) {
 }
 
 const CORES_UN = ['#1F6FD1', '#E8890C', '#8E44AD', '#16A085'];
-// linhas por unidade: produzido (cheia, com pontos) e meta (tracejada), mês a mês
-function grafLinhas(meses, series, opt = {}) {
-  const tudo = series.flatMap(s => s.valores.concat(s.metas)).filter(v => v != null);
+// linha de tendência (regressão linear, como a do Excel). O mês em andamento entra pela projeção do mês inteiro
+// (produzido ÷ parte dos dias úteis que já passou), e só depois da metade dos dias úteis: incompleto, puxaria a linha
+// para baixo. Precisa de 2 meses.
+function tendencia(meses, valores, unidade) {
+  const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const h = new Date(), atual = iso(h).slice(0, 7), ontem = iso(new Date(h.getFullYear(), h.getMonth(), h.getDate() - 1));
+  const ini = valores.findIndex(v => v > 0), pts = [];
+  let proj = null;
+  if (ini < 0) return null;
+  valores.forEach((v, i) => {
+    if (i < ini || v == null || meses[i] > atual) return;
+    if (meses[i] < atual) return void pts.push([i, v]);
+    const ds = diasDoMes(meses[i]), tot = soma(ds, d => fator(d, unidade)), ja = soma(ds.filter(d => d <= ontem), d => fator(d, unidade));
+    if (tot > 0 && ja / tot >= 0.5) { proj = v / (ja / tot); pts.push([i, proj]); }
+  });
+  if (pts.length < 2) return null;
+  const n = pts.length, mx = soma(pts, q => q[0]) / n, my = soma(pts, q => q[1]) / n;
+  const b = soma(pts, q => (q[0] - mx) * (q[1] - my)) / soma(pts, q => (q[0] - mx) ** 2), a = my - b * mx;
+  let fim = valores.length - 1; while (valores[fim] == null) fim--;
+  return { ini, fim, b, proj, em: i => Math.max(0, a + b * i) };
+}
+// colunas por mês: uma por unidade, com a linha da meta e a linha de tendência
+function grafMeses(meses, series, opt = {}) {
+  const tds = series.map(sr => tendencia(meses, sr.valores, sr.nome));
+  const tudo = series.flatMap(sr => sr.valores.concat(sr.metas)).concat(tds.flatMap(t => t ? [t.em(t.ini), t.em(t.fim)] : [])).filter(v => v != null);
   if (!meses.length || !tudo.some(v => v > 0)) return '<div class="vazio">Sem produção ou meta no ano escolhido.</div>';
-  const W = opt.w || 460, H = opt.h || 300, esq = 86, dir = 14, cima = 22, baixo = 26, pw = W - esq - dir, ph = H - cima - baixo;
+  const so = series.length === 1, W = opt.w || 460, H = opt.h || 300, esq = 86, dir = 14, cima = 20, baixo = 24, pw = W - esq - dir, ph = H - cima - baixo;
   const ymax = eixoMax(Math.max(...tudo) * 1.12), y = v => cima + ph - v / ymax * ph;
-  const passo = pw / meses.length, x = i => esq + passo * (i + 0.5);
-  const mostraValor = passo >= 74;
-  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Produzido por mês e unidade" font-family="Segoe UI, Open Sans, Arial">`;
-  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${W - dir}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/><text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
+  const passo = pw / meses.length, vao = so ? 0 : 3, bw = Math.min(so ? 64 : 46, (passo * (so ? 0.56 : 0.84) - vao * (series.length - 1)) / series.length);
+  const grupo = bw * series.length + vao * (series.length - 1), cx = (i, si) => esq + passo * (i + 0.5) - grupo / 2 + si * (bw + vao) + bw / 2;
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Produzido por mês, meta e tendência" font-family="Segoe UI, Open Sans, Arial">`, rot = '';
+  // meta: só com uma unidade o valor vai escrito (no eixo e onde ela mudar); com várias, um traço em cada coluna
+  const trechos = [];
+  if (so) series[0].metas.forEach((m, i) => { const v = m > 0 ? m : 0, u = trechos[trechos.length - 1]; if (u && Math.abs(u.m - v) < 0.5) u.b = i; else trechos.push({ m: v, a: i, b: i }); });
+  const mEixo = so && trechos[0].m > 0 ? trechos[0].m : null;
+  for (let i = 0; i <= 4; i++) { const t = ymax / 4 * i; s += `<line x1="${esq}" x2="${W - dir}" y1="${y(t)}" y2="${y(t)}" stroke="#E3E8F1"/>`; if (mEixo == null || Math.abs(y(t) - y(mEixo)) >= 12) s += `<text x="${esq - 6}" y="${y(t) + 4}" font-size="11" fill="#5A6577" text-anchor="end">${rotEixo(t)}</text>`; }
   const variosAnos = new Set(meses.map(m => m.slice(0, 4))).size > 1;
-  meses.forEach((m, i) => s += `<text x="${x(i)}" y="${y(0) + 15}" font-size="${passo < 40 ? 9.5 : 11}" fill="#5A6577" text-anchor="middle">${variosAnos ? rotMes(m) : MESES[Number(m.slice(5, 7)) - 1]}</text>`);
+  meses.forEach((m, i) => s += `<text x="${esq + passo * (i + 0.5)}" y="${y(0) + 15}" font-size="${passo < 40 ? 9.5 : 11}" fill="#5A6577" text-anchor="middle">${variosAnos ? rotMes(m) : MESES[Number(m.slice(5, 7)) - 1]}</text>`);
+  series.forEach((sr, si) => sr.valores.forEach((v, i) => {
+    if (!(v > 0)) return;
+    const m = sr.metas[i], pct = m > 0 ? v / m : null, ok = pct != null && pct >= 1, x = cx(i, si), fs = Math.min(so ? 12 : 11, bw / 3.1);
+    const t = tds[si], yt = t && i >= t.ini && i <= t.fim ? y(t.em(i)) : null, topo = yt != null && yt > y(v) - fs - 10 && yt < y(v) + 3 ? Math.min(yt, y(v)) - 3 : y(v);
+    s += `<rect x="${x - bw / 2}" y="${y(v)}" width="${bw}" height="${y(0) - y(v)}" rx="${Math.min(3, bw / 4)}" fill="${so && ok ? '#1E9E4A' : sr.cor}"><title>${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: produzido ${rs(v, 2)}${m > 0 ? ' · meta ' + rs(m, 2) + ' · ' + nf(pct * 100, 1) + '%' : ' · sem meta'}</title></rect>`;
+    // % sempre acima da coluna; coluna estreita demais (muitos meses e unidades): só passando o mouse, com um ponto verde se bateu
+    if (pct != null && fs >= 8) rot += `<text x="${x}" y="${topo - 6}" font-size="${fs.toFixed(1)}" font-weight="700" fill="${ok ? '#1E7F4C' : '#132958'}" text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="3.5" stroke-linejoin="round">${nf(pct * 100, fs >= 9.5 ? 1 : 0)}%</text>`;
+    else if (ok) rot += `<circle cx="${x}" cy="${y(v) - 5}" r="2.5" fill="#1E9E4A"/>`;
+  }));
   s += `<line x1="${esq}" x2="${W - dir}" y1="${y(0)}" y2="${y(0)}" stroke="#9AA6B8"/>`;
-  const caminho = vals => { let d = '', ab = false; vals.forEach((v, i) => { if (v == null) { ab = false; return; } d += (ab ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); ab = true; }); return d; };
-  // meta: linha tracejada ligando os meses + um traço em cada mês (aparece mesmo com um mês só)
-  const meia = Math.min(passo * 0.28, 34);
-  series.forEach(sr => {
-    const d = caminho(sr.metas); if (d) s += `<path d="${d}" fill="none" stroke="${sr.cor}" stroke-width="1.6" stroke-dasharray="5 5" opacity=".6"/>`;
-    sr.metas.forEach((m, i) => { if (m != null) s += `<line x1="${x(i) - meia}" x2="${x(i) + meia}" y1="${y(m)}" y2="${y(m)}" stroke="${sr.cor}" stroke-width="2.6" stroke-dasharray="6 4"><title>Meta ${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: ${rs(m, 2)}</title></line>`; });
-  });
-  const rotulos = [];
-  series.forEach((sr, si) => {
-    const d = caminho(sr.valores); if (d) s += `<path d="${d}" fill="none" stroke="${sr.cor}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>`;
-    sr.valores.forEach((v, i) => {
-      if (v == null) return;
-      const m = sr.metas[i], pct = m > 0 ? v / m : null, ok = pct != null && pct >= 1;
-      s += `<circle cx="${x(i)}" cy="${y(v)}" r="${v > 0 ? 5 : 3}" fill="${ok ? '#1E9E4A' : sr.cor}" stroke="#fff" stroke-width="1.5"><title>${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: produzido ${rs(v, 2)}${m > 0 ? ' · meta ' + rs(m, 2) + ' · ' + nf(pct * 100, 1) + '%' : ' · sem meta'}</title></circle>`;
-      if (v > 0) rotulos.push({ x: x(i), y: y(v), ym: m > 0 ? y(m) : null, si, val: rsBarra(v), pct: pct != null ? nf(pct * 100, 1) + '%' : '', cor: ok ? '#1E7F4C' : sr.cor });
+  if (so) {
+    let pts = []; const fecha = () => { if (pts.length) s += `<polyline points="${pts.join(' ')}" fill="none" stroke="#EC1C24" stroke-width="2.2"/>`; pts = []; };
+    trechos.forEach((t, n) => {
+      if (!(t.m > 0)) return fecha();
+      pts.push(`${esq + passo * t.a},${y(t.m)}`, `${esq + passo * (t.b + 1)},${y(t.m)}`);
+      if (n || mEixo == null) rot += `<text x="${esq + passo * t.a + 3}" y="${y(t.m) - 5}" font-size="10.5" font-weight="700" fill="#EC1C24" paint-order="stroke" stroke="var(--card)" stroke-width="3.5" stroke-linejoin="round">${rsBarra(t.m)}</text>`;
     });
+    fecha();
+    if (mEixo != null) s += `<text x="${esq - 6}" y="${y(mEixo) + 4}" font-size="11.5" font-weight="700" fill="#EC1C24" text-anchor="end">${rsBarra(mEixo)}</text>`;
+  }
+  series.forEach((sr, si) => sr.metas.forEach((m, i) => {
+    if (!(m > 0)) return;
+    const a = so ? esq + passo * i : cx(i, si) - bw / 2 - 1, b = so ? a + passo : cx(i, si) + bw / 2 + 1;
+    if (!so) s += `<line x1="${a}" x2="${b}" y1="${y(m)}" y2="${y(m)}" stroke="#EC1C24" stroke-width="2.4"/>`;
+    s += `<line class="hitmeta" x1="${a}" x2="${b}" y1="${y(m)}" y2="${y(m)}" stroke="transparent" stroke-width="12"><title>Meta ${esc(sr.nome)} · ${esc(rotMes(meses[i]))}: ${rs(m, 2)}</title></line>`;
+  }));
+  // tendência: tracejada, com seta no fim
+  series.forEach((sr, si) => {
+    const t = tds[si]; if (!t) return;
+    const f = so ? 0.44 : 0, x1 = cx(t.ini, si) - f * passo, x2 = cx(t.fim, si) + f * passo - (so ? 6 : 0), y1 = y(t.em(t.ini - f)), y2 = y(t.em(t.fim + f)), cor = so ? '#132958' : sr.cor, an = Math.atan2(y2 - y1, x2 - x1), c = Math.cos(an), n = Math.sin(an);
+    const px = (d, l) => `${(x2 + d * c - l * n).toFixed(1)} ${(y2 + d * n + l * c).toFixed(1)}`;
+    const txt = `Tendência ${esc(sr.nome)}: ${Math.abs(t.b) < 1 ? 'estável' : (t.b > 0 ? 'subindo ' : 'caindo ') + rs(Math.abs(t.b)) + ' por mês'}${t.proj != null ? ` · ${esc(rotMes(meses[t.fim]))} entra pela projeção do mês inteiro: ${rs(t.proj)}` : ''}`;
+    if (!so) s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}M${px(1, -5)}L${px(9, 0)}L${px(1, 5)}" fill="none" stroke="var(--card)" stroke-width="5.5" stroke-linejoin="round" stroke-linecap="round" opacity=".85"/>`;
+    s += `<path class="tend" d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="${cor}" stroke-width="2.4" stroke-dasharray="7 4"/><path class="tend" d="M${px(1, -5)}L${px(9, 0)}L${px(1, 5)}" fill="none" stroke="${cor}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>`;
+    s += `<path d="M${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}" fill="none" stroke="transparent" stroke-width="12" pointer-events="stroke"><title>${txt}</title></path>`;
   });
-  // rótulo: valor em R$ e % da meta; acima do ponto, ou abaixo se outro rótulo do mesmo mês estiver perto
-  const fsV = Math.max(9.5, Math.min(11.5, passo / 5));
-  rotulos.forEach(r => {
-    const outro = rotulos.find(o => o !== r && Math.abs(o.x - r.x) < 1 && Math.abs(o.y - r.y) < 20);
-    const metaPerto = r.ym != null && r.ym > r.y - 26 && r.ym < r.y + 4;
-    const baixoP = (outro && (r.y > outro.y || (r.y === outro.y && r.si > outro.si))) || (metaPerto && !outro);
-    const st = `text-anchor="middle" paint-order="stroke" stroke="var(--card)" stroke-width="3.5" stroke-linejoin="round" font-weight="700"`;
-    const linhas = r.pct ? [r.pct] : [];
-    const y0 = baixoP ? r.y + 18 : r.y - 9 - (linhas.length - 1) * (fsV + 2);
-    linhas.forEach((t, k) => s += `<text x="${r.x}" y="${y0 + k * (fsV + 2)}" font-size="${k ? fsV + 0.5 : fsV}" fill="${r.cor}" ${st}>${t}</text>`);
-  });
-  return s + '</svg>';
+  return s + rot + '</svg>';
 }
 
 // por mês, uma barra por unidade, com a meta da unidade e o % avançado
@@ -1149,7 +1186,7 @@ function desenharProducao() {
     .filter(i => i.valor > 0 || (i.meta || 0) > 0);
   $('gDia').innerHTML = dia ? grafEquipes(ordenarEquipes(itensDia), { ...tam('gDia', 1000, 300), titulo: 'Produzido do dia por equipe' }) : '<div class="vazio">Sem serviços no período escolhido.</div>';
 
-  // por mês (linhas por unidade): só o filtro Ano vale aqui; mostra os 12 meses de cada ano escolhido
+  // por mês (colunas por unidade): valem os filtros Ano e Unidade
   const disp = mesesDisponiveis();
   const anosL = (E.anos.size ? [...E.anos] : [...new Set(disp.map(m => m.slice(0, 4)))]).sort();
   // só os meses que já estão na base (vão aparecendo conforme novos meses forem lidos)
@@ -1164,8 +1201,10 @@ function desenharProducao() {
     metas: mesesL.map(m => { const v = todasEq.filter(e => unidadeDaEquipe(e) === u).map(e => metaMes(e, m)).filter(x => x != null); return v.length ? soma(v) : null; })
   }));
   $('subMensal').textContent = 'R$ · ' + (anosL.length === 1 ? anosL[0] : anosL[0] + ' a ' + anosL[anosL.length - 1]) + ' · filtros Ano e Unidade';
-  $('legMensal').innerHTML = series.map(sr => `<span><i style="background:${sr.cor}"></i>${esc(sr.nome)}</span>`).join('') + '<span><i class="tr"></i>Meta</span><span><i class="ok"></i>Bateu</span>';
-  $('gMensal').innerHTML = grafLinhas(mesesL, series, tam('gMensal', 460, 300));
+  const temTend = series.some(sr => tendencia(mesesL, sr.valores, sr.nome));
+  $('legMensal').innerHTML = series.map(sr => `<span><i style="background:${sr.cor}"></i>${esc(sr.nome)}</span>`).join('') + (series.length === 1 ? '<span><i class="ok"></i>Bateu</span>' : '') + '<span><i class="ln"></i>Meta</span>' +
+    (temTend ? '<span title="Calculada mês a mês. O mês em andamento entra pela projeção do mês inteiro, depois da metade dos dias úteis"><i class="td"></i>Tendência</span>' : '');
+  $('gMensal').innerHTML = grafMeses(mesesL, series, tam('gMensal', 460, 300));
 
   // por equipe: com data escolhida, o mês inteiro da data; sem data, o período dos filtros
   document.querySelector('.seg [data-modo]').parentNode.classList.toggle('oculto', !podeAte);
